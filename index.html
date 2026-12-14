@@ -1,0 +1,4167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>さくら連絡帳 v12 - すべて・グループ・カテゴリ分類・非公開PWA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <style>
+    body {
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes soundWave {
+      0%, 100% { height: 8px; }
+      50% { height: 28px; }
+    }
+    .wave-bar {
+      animation: soundWave 0.9s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.2s; }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      70% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+    .call-pulse {
+      animation: pulseRing 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    @keyframes bioScanLine {
+      0%, 100% { top: 14%; opacity: 0.4; }
+      50% { top: 82%; opacity: 1; }
+    }
+    .bio-scan-bar {
+      animation: bioScanLine 1.3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-0 sm:p-4 text-slate-800">
+
+  <!-- Desktop Helper Bar -->
+  <div class="hidden sm:flex items-center justify-between w-full max-w-[430px] mb-2 px-2 text-xs text-slate-700">
+    <span class="font-bold flex items-center gap-1.5">
+      <i class="fa-solid fa-fingerprint text-indigo-700"></i>
+      さくら連絡帳 v12（すべて・グループ・カテゴリ）
+    </span>
+    <button type="button" onclick="openModal('pwa-guide-modal')" class="bg-white hover:bg-slate-50 text-indigo-800 font-bold px-3 py-1.5 rounded-full shadow-xs border border-slate-200 transition flex items-center gap-1">
+      <i class="fa-solid fa-square-plus"></i>
+      ホーム画面追加
+    </button>
+  </div>
+
+  <!-- Smartphone / App Frame -->
+  <div id="phone-frame" class="relative w-full h-[100dvh] sm:w-[430px] sm:h-[850px] bg-[#FAF9F6] sm:rounded-[42px] sm:border-[10px] sm:border-slate-900 sm:shadow-2xl overflow-hidden flex flex-col">
+
+    <!-- Status Bar -->
+    <div class="bg-[#1E293B] text-white px-5 pt-2.5 pb-2 flex items-center justify-between text-xs font-medium select-none shrink-0 z-30">
+      <div class="flex items-center gap-1.5">
+        <span id="status-clock">09:43</span>
+        <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] px-1.5 py-0.5 rounded font-bold">非公開PWA</span>
+      </div>
+      <div class="hidden sm:block w-24 h-4 bg-slate-950 rounded-full"></div>
+      <div class="flex items-center gap-2 text-slate-200">
+        <i class="fa-solid fa-signal text-[11px]"></i>
+        <i class="fa-solid fa-wifi text-[11px]"></i>
+        <i class="fa-solid fa-battery-three-quarters text-[13px]"></i>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         SCREEN 1: AUTHENTICATION (初回OTP登録 & 2回目以降生体認証)
+    ========================================================== -->
+    <div id="login-screen" class="flex-1 flex flex-col justify-between p-5 bg-gradient-to-b from-[#1E293B] via-[#283852] to-[#FAF9F6] overflow-y-auto no-scrollbar">
+
+      <!-- App Branding Header -->
+      <div class="mt-1 text-center text-white">
+        <div class="w-14 h-14 mx-auto bg-amber-100 text-amber-800 rounded-2xl flex items-center justify-center text-2xl shadow-lg mb-2">
+          🌸
+        </div>
+        <span class="inline-block bg-white/15 backdrop-blur-xs text-amber-200 text-xs font-bold px-3 py-1 rounded-full mb-1">
+          招待メンバー限定・パスキー保護
+        </span>
+        <h1 class="text-2xl font-bold tracking-wide">さくら連絡帳</h1>
+        <p class="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed">
+          すべて・グループ・カテゴリ分類で整理<br>初回メール確認＋2回目以降は生体認証のみ
+        </p>
+      </div>
+
+      <!-- Demo Mode Switcher Pill -->
+      <div class="bg-slate-900/45 backdrop-blur-xs p-1 rounded-2xl flex items-center gap-1 my-2.5 border border-white/15">
+        <button
+          type="button"
+          id="auth-mode-tab-first"
+          onclick="switchAuthDemoMode('first')"
+          class="flex-1 py-2.5 px-2 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 shadow-xs transition"
+        >
+          ① 初回登録（メールOTP）
+        </button>
+        <button
+          type="button"
+          id="auth-mode-tab-returning"
+          onclick="switchAuthDemoMode('returning')"
+          class="flex-1 py-2.5 px-2 rounded-xl text-xs font-bold text-slate-200 hover:text-white transition"
+        >
+          ② 2回目以降（生体認証）
+        </button>
+      </div>
+
+      <!-- AUTH FLOW A: FIRST-TIME USER (EMAIL -> OTP -> BIOMETRIC REGISTRATION) -->
+      <div id="auth-first-time-card" class="bg-white rounded-3xl p-5 shadow-xl border border-slate-100 my-auto">
+
+        <!-- Step Indicator -->
+        <div class="flex items-center justify-between text-[11px] font-bold mb-4 pb-2.5 border-b border-slate-100">
+          <span id="otp-step-pill-1" class="text-indigo-700 bg-indigo-100 px-2.5 py-1 rounded-full">1. メール入力</span>
+          <i class="fa-solid fa-chevron-right text-slate-300 text-[10px]"></i>
+          <span id="otp-step-pill-2" class="text-slate-400 px-2 py-1 rounded-full">2. 6桁コード</span>
+          <i class="fa-solid fa-chevron-right text-slate-300 text-[10px]"></i>
+          <span id="otp-step-pill-3" class="text-slate-400 px-2 py-1 rounded-full">3. 生体登録</span>
+        </div>
+
+        <!-- STEP 1: Email & Display Name -->
+        <div id="otp-step-1" class="space-y-3.5">
+          <div>
+            <label class="block text-sm font-bold text-slate-800 mb-1">
+              <i class="fa-solid fa-envelope text-indigo-600 mr-1"></i> 招待されたメールアドレス
+            </label>
+            <input
+              id="input-invite-email"
+              type="email"
+              value="yamagata@example.jp"
+              placeholder="例：taro@example.jp"
+              class="w-full px-4 py-3 text-base rounded-2xl border-2 border-slate-200 focus:border-indigo-600 focus:outline-none bg-slate-50 font-medium"
+            />
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-slate-800 mb-1">
+              <i class="fa-solid fa-user text-indigo-600 mr-1"></i> アプリ内の表示名
+            </label>
+            <input
+              id="input-first-username"
+              type="text"
+              value="山縣 数弘"
+              placeholder="例：山縣 数弘"
+              class="w-full px-4 py-3 text-base rounded-2xl border-2 border-slate-200 focus:border-indigo-600 focus:outline-none bg-slate-50 font-medium"
+            />
+          </div>
+
+          <button
+            type="button"
+            onclick="sendOneTimeCode()"
+            class="w-full bg-indigo-700 hover:bg-indigo-800 active:scale-[0.99] text-white font-bold text-base py-3.5 rounded-2xl shadow-md transition flex items-center justify-center gap-2"
+          >
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>ワンタイムコードを送信する</span>
+          </button>
+        </div>
+
+        <!-- STEP 2: 6-Digit OTP -->
+        <div id="otp-step-2" class="hidden space-y-3.5">
+          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 text-xs text-indigo-950">
+            <p class="font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-check text-indigo-600"></i>
+              <span id="otp-sent-email-label">yamagata@example.jp</span> 宛に送信しました
+            </p>
+            <p class="text-indigo-800 mt-1">届いた6桁の数字を入力してください。</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label class="text-sm font-bold text-slate-800">6桁のワンタイムコード</label>
+              <button
+                type="button"
+                onclick="autoFillDemoOtp()"
+                class="text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 px-2.5 py-1.5 rounded-xl border border-amber-300 transition shrink-0"
+              >
+                ✨ デモ自動入力 (482910)
+              </button>
+            </div>
+            <input
+              id="input-otp-code"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="482910"
+              class="w-full px-4 py-3.5 text-center text-2xl font-mono font-bold tracking-[0.35em] rounded-2xl border-2 border-slate-300 focus:border-indigo-600 focus:outline-none bg-slate-50"
+            />
+          </div>
+
+          <p id="otp-error-msg" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 p-2.5 rounded-xl">
+            6桁のコードが一致しません。
+          </p>
+
+          <div class="flex gap-2">
+            <button
+              type="button"
+              onclick="resetOtpStep1()"
+              class="flex-1 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition"
+            >
+              戻る
+            </button>
+            <button
+              type="button"
+              onclick="verifyOneTimeCode()"
+              class="flex-[2] py-3 rounded-2xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-sm shadow-md transition"
+            >
+              コードを認証する
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 3: Register Biometric Authentication -->
+        <div id="otp-step-3" class="hidden space-y-4 text-center">
+          <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-3xl shadow-inner">
+            <i class="fa-solid fa-fingerprint"></i>
+          </div>
+
+          <div>
+            <span class="inline-block bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1">
+              本人確認完了
+            </span>
+            <h3 class="text-lg font-bold text-slate-900">次回から生体認証（顔・指紋）で入室しますか？</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              端末にパスキーを登録すると、2回目以降はワンタイムコードなしで顔・指紋認証だけで入室できます。
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onclick="registerDeviceBiometric()"
+            class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-base py-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2"
+          >
+            <i class="fa-solid fa-shield-halved text-lg"></i>
+            <span>生体認証を登録して入室</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="skipBiometricAndEnter()"
+            class="text-xs text-slate-500 underline hover:text-slate-800"
+          >
+            今回はスキップしてそのまま入室する
+          </button>
+        </div>
+      </div>
+
+      <!-- AUTH FLOW B: RETURNING USER (2回目以降：生体認証のみ) -->
+      <div id="auth-returning-card" class="hidden bg-white rounded-3xl p-5 shadow-xl border border-slate-100 my-auto text-center space-y-4">
+        <div class="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
+          <i class="fa-solid fa-check-circle text-emerald-600"></i>
+          <span>この端末は生体認証登録済みです</span>
+        </div>
+
+        <div class="py-1">
+          <div class="w-20 h-20 mx-auto rounded-3xl bg-indigo-50 border-2 border-indigo-200 text-indigo-700 flex items-center justify-center text-4xl shadow-xs mb-3">
+            <i class="fa-solid fa-fingerprint"></i>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900">
+            おかえりなさい、<span id="returning-user-name">山縣 数弘</span> さん
+          </h3>
+          <p class="text-xs text-slate-600 mt-1">
+            パスワード入力は不要です。顔認証または指紋認証で入室してください。
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onclick="triggerBiometricLogin()"
+          class="w-full bg-indigo-700 hover:bg-indigo-800 active:scale-[0.99] text-white font-bold text-base py-4 px-4 rounded-2xl shadow-lg transition flex items-center justify-center gap-2.5"
+        >
+          <i class="fa-solid fa-face-smile text-xl"></i>
+          <span>生体認証（顔・指紋）で入室する</span>
+        </button>
+
+        <div class="pt-2 border-t border-slate-100">
+          <button
+            type="button"
+            onclick="switchAuthDemoMode('first')"
+            class="text-xs text-indigo-700 font-bold hover:underline"
+          >
+            初回登録・メールOTP認証画面へ戻る
+          </button>
+        </div>
+      </div>
+
+      <div class="text-center pb-1">
+        <button type="button" onclick="openModal('pwa-guide-modal')" class="text-xs text-slate-800 underline hover:text-indigo-700 font-bold">
+          スマホのホーム画面に追加する方法（iPhone / Android）
+        </button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         BIOMETRIC SCAN OVERLAY
+    ========================================================== -->
+    <div id="biometric-scan-overlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex flex-col items-center justify-center p-6 text-white text-center">
+      <div class="relative w-28 h-28 rounded-3xl bg-slate-900 border-2 border-emerald-400/60 flex items-center justify-center text-5xl text-emerald-400 shadow-2xl overflow-hidden mb-5">
+        <i class="fa-solid fa-fingerprint"></i>
+        <div class="bio-scan-bar absolute left-2 right-2 h-1 bg-emerald-400 shadow-[0_0_12px_#34d399] rounded-full"></div>
+      </div>
+      <h3 id="bio-scan-title" class="text-xl font-bold tracking-wide">生体認証を確認中...</h3>
+      <p id="bio-scan-desc" class="text-sm text-slate-300 mt-1.5">スマホの顔認証または指紋センサーに触れてください</p>
+    </div>
+
+    <!-- =========================================================
+         SCREEN 2: MAIN APP INTERFACE
+    ========================================================== -->
+    <div id="main-app" class="hidden flex-1 flex flex-col overflow-hidden bg-[#FAF9F6]">
+
+      <!-- =======================================================
+           VIEW A: HOME TABS (すべて・グループ / 日程・投票 / メンバー・通話)
+      ======================================================== -->
+      <div id="home-views" class="flex-1 flex flex-col overflow-hidden">
+
+        <!-- Main Top Header -->
+        <header class="bg-[#1E293B] text-white px-4 py-3 flex items-center justify-between shadow-xs shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-900 flex items-center justify-center text-lg font-bold shrink-0">
+              🌸
+            </div>
+            <div class="min-w-0">
+              <h2 id="main-header-title" class="text-base font-bold leading-tight truncate">すべて</h2>
+              <p class="text-xs text-slate-300 flex items-center gap-1 truncate">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block shrink-0"></span>
+                <strong id="display-current-user">山縣 数弘</strong>
+                <span id="header-passkey-badge" class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] px-1.5 py-0.5 rounded ml-1">生体認証済</span>
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openModal('pwa-guide-modal')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-100 text-xs font-bold flex items-center gap-1">
+              <i class="fa-solid fa-circle-question"></i>
+              <span class="hidden min-[360px]:inline">使い方</span>
+            </button>
+            <button type="button" onclick="logoutToAuthScreen()" class="px-2.5 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-300/30 text-xs font-bold flex items-center gap-1">
+              <span>🔒 ロック</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- -----------------------------------------------------
+             MAIN TAB 1: すべて / グループ / カテゴリ
+        ------------------------------------------------------ -->
+        <section id="tab-rooms" class="flex-1 flex flex-col overflow-hidden">
+          <!-- Top Action Buttons: Selective Send (CC) & Add Group / Personal -->
+          <div class="bg-gradient-to-r from-indigo-50 via-sky-50 to-indigo-50 border-b border-indigo-200/80 px-3.5 py-2.5 flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onclick="openSelectiveSendModal([])"
+              class="flex-1 min-w-[175px] bg-indigo-700 hover:bg-indigo-800 active:scale-[0.99] text-white font-bold text-xs sm:text-sm py-2.5 px-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-1.5"
+            >
+              <span>✉️ 宛先を選んで送信 (CC風)</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="openNewRoomModal()"
+              class="bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-bold text-xs py-2.5 px-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-1 shrink-0 whitespace-nowrap"
+            >
+              <span>＋ 新規・追加</span>
+            </button>
+          </div>
+
+          <!-- Top-Level Primary Filter Controls: すべて / グループ / カテゴリ -->
+          <div class="bg-white border-b border-slate-200 px-3 pt-2.5 pb-2.5 space-y-2 shrink-0">
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+              <button
+                type="button"
+                onclick="setPrimarySectionMode('all')"
+                id="primary-tab-all"
+                class="py-2 px-2 rounded-lg bg-white text-indigo-700 shadow-xs transition whitespace-nowrap"
+              >
+                すべて
+              </button>
+              <button
+                type="button"
+                onclick="setPrimarySectionMode('group')"
+                id="primary-tab-group"
+                class="py-2 px-2 rounded-lg text-slate-600 hover:text-slate-900 transition whitespace-nowrap"
+              >
+                👥 グループ
+              </button>
+              <button
+                type="button"
+                onclick="setPrimarySectionMode('category')"
+                id="primary-tab-category"
+                class="py-2 px-2 rounded-lg text-slate-600 hover:text-slate-900 transition whitespace-nowrap"
+              >
+                🏷️ カテゴリ
+              </button>
+            </div>
+
+            <!-- Dynamic Section Heading Bar -->
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <h3 id="list-section-heading" class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <span>すべて</span>
+              </h3>
+              <span id="list-section-count" class="text-xs font-bold text-slate-500"></span>
+            </div>
+
+            <!-- Category Classification Panel (Revealed when 'カテゴリ' is selected) -->
+            <div id="category-classification-panel" class="hidden bg-indigo-50/70 border border-indigo-200/90 rounded-2xl p-2.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <span class="text-xs font-bold text-indigo-950 flex items-center gap-1">
+                  <i class="fa-solid fa-tags text-indigo-600"></i>
+                  <span>カテゴリ分類</span>
+                </span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    id="btn-toggle-batch-categorize"
+                    onclick="toggleBatchCategorizeMode()"
+                    class="px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 inline-flex items-center gap-1 shadow-2xs transition whitespace-nowrap"
+                  >
+                    <span>☑️ 個人を複数選択して一括分類</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="openCategoryManagerModal()"
+                    class="px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-slate-800 hover:bg-slate-900 text-white inline-flex items-center gap-1 shadow-2xs transition whitespace-nowrap"
+                  >
+                    <span>⚙️ カテゴリ管理</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Relationship Category Filter Pills with Item Counts -->
+              <div id="category-filter-pills" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Batch Categorization Toolbar (Shown when batchCategorizeMode is active) -->
+          <div id="batch-categorize-bar" class="hidden bg-amber-50 border-b-2 border-amber-300 px-3.5 py-2.5 space-y-2 shrink-0">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="batch-selected-count" class="bg-amber-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full shrink-0">
+                  0人選択中
+                </span>
+                <span class="text-[11px] font-bold text-amber-950 truncate">
+                  個人のチェックボックスで一括分類
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onclick="toggleSelectAllVisibleDirectContacts()"
+                  class="bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-lg transition whitespace-nowrap"
+                >
+                  全選択 / 解除
+                </button>
+                <button
+                  type="button"
+                  onclick="toggleBatchCategorizeMode(false)"
+                  class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold px-2.5 py-1 rounded-lg transition whitespace-nowrap"
+                >
+                  終了
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <select
+                id="batch-target-category-select"
+                class="flex-1 min-w-0 bg-white border-2 border-amber-300 focus:border-indigo-600 focus:outline-none rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900"
+              ></select>
+              <button
+                type="button"
+                id="btn-apply-batch-category"
+                onclick="openBatchCategorizeConfirm()"
+                disabled
+                class="bg-indigo-700 hover:bg-indigo-800 disabled:bg-slate-300 disabled:text-slate-500 active:scale-95 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-xs shrink-0 transition whitespace-nowrap"
+              >
+                一括分類を適用
+              </button>
+            </div>
+          </div>
+
+          <!-- Feedback Banner after Batch Categorization -->
+          <div id="batch-result-banner" class="hidden bg-emerald-50 border-b border-emerald-200 px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+            <p id="batch-result-banner-text" class="text-xs font-bold text-emerald-950 leading-snug"></p>
+            <button type="button" onclick="hideBatchResultBanner()" class="text-emerald-800 hover:text-emerald-950 text-xs font-bold px-1.5 shrink-0">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <!-- Room List Container -->
+          <div id="room-list-container" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 no-scrollbar"></div>
+        </section>
+
+        <!-- -----------------------------------------------------
+             MAIN TAB 2: 日程・投票
+        ------------------------------------------------------ -->
+        <section id="tab-schedule" class="hidden flex-1 flex flex-col overflow-hidden">
+          <div class="bg-white border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <h3 class="text-base font-bold text-slate-900 shrink-0">日程・投票</h3>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onclick="openCreateScheduleModal()"
+                class="bg-indigo-700 hover:bg-indigo-800 active:scale-95 text-white font-bold text-xs px-3 py-2 rounded-xl shadow-xs transition whitespace-nowrap"
+              >
+                ＋ 日程調整を作る
+              </button>
+              <button
+                type="button"
+                onclick="openCreatePollModal()"
+                class="bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white font-bold text-xs px-3 py-2 rounded-xl shadow-xs transition whitespace-nowrap"
+              >
+                ＋ 投票を作る
+              </button>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-4 space-y-6 no-scrollbar">
+            <div>
+              <div class="flex items-center gap-2 mb-3">
+                <h4 class="text-base font-bold text-slate-900">📅 日程調整</h4>
+                <span id="unanswered-schedule-badge" class="bg-rose-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">
+                  未回答 1件
+                </span>
+              </div>
+              <div id="schedule-list" class="space-y-4"></div>
+            </div>
+
+            <div>
+              <div class="flex items-center gap-2 mb-3">
+                <h4 class="text-base font-bold text-slate-900">📊 アンケート投票</h4>
+                <span id="unanswered-poll-badge" class="bg-rose-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">
+                  未回答 1件
+                </span>
+              </div>
+              <div id="poll-list" class="space-y-4"></div>
+            </div>
+
+            <div class="h-4"></div>
+          </div>
+        </section>
+
+        <!-- -----------------------------------------------------
+             MAIN TAB 3: メンバー・通話
+        ------------------------------------------------------ -->
+        <section id="tab-members" class="hidden flex-1 overflow-y-auto p-4 space-y-3.5 no-scrollbar">
+          <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div>
+              <p class="text-sm font-bold text-emerald-950">📲 1対1 IP通話の体験テスト</p>
+              <p class="text-xs text-emerald-800 mt-0.5">相手から着信があった時の画面を試せます</p>
+            </div>
+            <button
+              type="button"
+              onclick="simulateIncomingCall()"
+              class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-xs shrink-0 transition whitespace-nowrap"
+            >
+              📲 着信テスト
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 min-w-[180px]">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+              <input
+                id="member-search"
+                type="text"
+                oninput="renderMembers()"
+                placeholder="名前・カテゴリで検索..."
+                class="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-3 py-3 text-[15px] focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+            <button
+              type="button"
+              onclick="openCategoryManagerModal()"
+              class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3 py-3.5 rounded-2xl shrink-0 transition whitespace-nowrap"
+            >
+              ⚙️ カテゴリ管理
+            </button>
+          </div>
+
+          <div id="member-list" class="space-y-2.5"></div>
+          <div class="h-4"></div>
+        </section>
+
+        <!-- Bottom 3-Tab Navigation Bar -->
+        <nav class="bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shrink-0 z-20">
+          <button
+            type="button"
+            onclick="switchMainTab('rooms')"
+            id="nav-rooms"
+            class="relative flex-1 py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-indigo-700 bg-indigo-50 font-bold transition"
+          >
+            <span id="nav-rooms-badge" class="hidden absolute top-1 right-3 bg-rose-600 text-white text-[10px] font-bold min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center">
+              0
+            </span>
+            <i class="fa-solid fa-comments text-xl"></i>
+            <span class="text-xs">すべて・グループ</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="switchMainTab('schedule')"
+            id="nav-schedule"
+            class="relative flex-1 py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-600 hover:text-slate-900 font-medium transition"
+          >
+            <span id="nav-schedule-badge" class="absolute top-1 right-3 bg-rose-600 text-white text-[10px] font-bold min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center">
+              2
+            </span>
+            <i class="fa-solid fa-calendar-check text-xl"></i>
+            <span class="text-xs">日程・投票</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="switchMainTab('members')"
+            id="nav-members"
+            class="flex-1 py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-600 hover:text-slate-900 font-medium transition"
+          >
+            <i class="fa-solid fa-phone text-xl"></i>
+            <span class="text-xs">メンバー・通話</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- =======================================================
+           VIEW B: INSIDE A ROOM (GROUP OR 1-ON-1)
+      ======================================================== -->
+      <div id="room-detail-view" class="hidden flex-1 flex flex-col overflow-hidden bg-[#FAF9F6]">
+        <header class="bg-[#1E293B] text-white px-3 py-2.5 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onclick="exitRoom()"
+              class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1 shrink-0 transition"
+            >
+              <i class="fa-solid fa-chevron-left"></i>
+              <span>一覧</span>
+            </button>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h2 id="room-detail-title" class="text-base font-bold leading-tight truncate">同窓会・53回生連絡網</h2>
+                <button
+                  type="button"
+                  id="room-detail-rel-btn"
+                  onclick="openChangeContactCategoryModal()"
+                  class="hidden bg-white/20 hover:bg-white/30 text-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 inline-flex items-center gap-1 transition"
+                  title="カテゴリを変更"
+                >
+                  <span id="room-detail-rel-text">[🏠 家族]</span>
+                  <i class="fa-solid fa-pen text-[9px]"></i>
+                </button>
+              </div>
+              <p id="room-detail-sub" class="text-xs text-slate-300 truncate">メンバー 6人</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="room-call-btn"
+            onclick="callFromActiveRoom()"
+            class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5 shrink-0 transition"
+          >
+            <span>📞 通話</span>
+          </button>
+        </header>
+
+        <!-- Room Sub-Tabs -->
+        <div id="room-subtabs-bar" class="bg-white border-b border-slate-200 px-2 py-2 flex items-center gap-1 shrink-0 overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            onclick="switchRoomSubTab('messages')"
+            id="subtab-messages"
+            class="flex-1 min-w-[74px] py-2 px-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 transition whitespace-nowrap"
+          >
+            💬 トーク
+          </button>
+          <button
+            type="button"
+            onclick="switchRoomSubTab('albums')"
+            id="subtab-albums"
+            class="flex-1 min-w-[84px] py-2 px-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 border border-transparent transition whitespace-nowrap"
+          >
+            📷 アルバム
+          </button>
+          <button
+            type="button"
+            onclick="switchRoomSubTab('room-schedule')"
+            id="subtab-room-schedule"
+            class="flex-1 min-w-[84px] py-2 px-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 border border-transparent transition whitespace-nowrap"
+          >
+            📅 日程・投票
+          </button>
+          <button
+            type="button"
+            onclick="switchRoomSubTab('roster')"
+            id="subtab-roster"
+            class="flex-1 min-w-[74px] py-2 px-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 border border-transparent transition whitespace-nowrap"
+          >
+            👥 グループ名簿
+          </button>
+        </div>
+
+        <!-- SUB-TAB 1: MESSAGES & PHOTO SENDING -->
+        <div id="room-subview-messages" class="flex-1 flex flex-col overflow-hidden">
+          <div id="room-messages-list" class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar"></div>
+
+          <div class="bg-white border-t border-slate-200 p-2.5 shrink-0">
+            <form onsubmit="sendRoomMessage(event)" class="flex items-center gap-2">
+              <button
+                type="button"
+                onclick="openPhotoPickerModal('chat')"
+                class="bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 font-bold text-xs px-3 h-12 rounded-2xl flex flex-col items-center justify-center shrink-0 transition"
+                title="写真を送る"
+              >
+                <i class="fa-solid fa-camera text-base"></i>
+                <span class="text-[10px] mt-0.5">写真</span>
+              </button>
+
+              <input
+                id="room-chat-input"
+                type="text"
+                placeholder="メッセージを入力..."
+                class="flex-1 bg-slate-100 text-slate-900 text-base px-3.5 py-3 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-0"
+              />
+
+              <button
+                type="submit"
+                class="bg-indigo-700 hover:bg-indigo-800 active:scale-95 text-white w-12 h-12 rounded-2xl flex items-center justify-center shadow-xs transition shrink-0"
+                aria-label="送信"
+              >
+                <i class="fa-solid fa-paper-plane text-base"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 2: PHOTO ALBUMS -->
+        <div id="room-subview-albums" class="hidden flex-1 flex flex-col overflow-hidden">
+          <div id="album-grid-container" class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">共有アルバム</h3>
+                <p class="text-xs text-slate-600">思い出写真をまとめて保存できます</p>
+              </div>
+              <button
+                type="button"
+                onclick="openModal('create-album-modal')"
+                class="bg-indigo-700 hover:bg-indigo-800 active:scale-95 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-xs flex items-center gap-1 transition shrink-0 whitespace-nowrap"
+              >
+                <span>＋ アルバム作成</span>
+              </button>
+            </div>
+
+            <div id="albums-list" class="grid grid-cols-1 gap-3"></div>
+          </div>
+
+          <!-- Single Album Detail -->
+          <div id="album-detail-container" class="hidden flex-1 flex flex-col overflow-hidden">
+            <div class="bg-slate-100 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="closeAlbumDetail()"
+                class="text-xs font-bold text-indigo-700 bg-white px-3 py-1.5 rounded-xl border border-slate-200 flex items-center gap-1"
+              >
+                <i class="fa-solid fa-arrow-left"></i> アルバム一覧へ
+              </button>
+              <button
+                type="button"
+                onclick="openPhotoPickerModal('album')"
+                class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs flex items-center gap-1"
+              >
+                <span>＋ 写真追加</span>
+              </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
+              <div>
+                <h3 id="album-detail-title" class="text-lg font-bold text-slate-900">アルバム</h3>
+                <p id="album-detail-meta" class="text-xs text-slate-600 mt-0.5">写真 0枚</p>
+              </div>
+              <div id="album-photos-grid" class="grid grid-cols-2 gap-2.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 3: ROOM SCHEDULE & POLLS -->
+        <div id="room-subview-schedule" class="hidden flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
+          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-bold text-indigo-950">このグループの日程調整・投票</p>
+              <p class="text-xs text-indigo-800 mt-0.5">タップするとリアルタイムで集計されます</p>
+            </div>
+            <button
+              type="button"
+              onclick="exitRoom(); switchMainTab('schedule');"
+              class="bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-xl shrink-0"
+            >
+              新規作成へ
+            </button>
+          </div>
+          <div id="room-inline-schedule-list" class="space-y-4"></div>
+        </div>
+
+        <!-- SUB-TAB 4: GROUP ROSTER -->
+        <div id="room-subview-roster" class="hidden flex-1 flex flex-col overflow-hidden">
+          <div class="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                onclick="toggleAllRosterSelection()"
+                class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold px-3 py-1.5 rounded-xl transition"
+              >
+                全選択 / 解除
+              </button>
+              <span id="roster-selected-label" class="text-xs font-bold text-indigo-700">0人選択中</span>
+            </div>
+
+            <button
+              type="button"
+              id="btn-roster-send-selected"
+              onclick="sendFromRosterSelection()"
+              disabled
+              class="bg-indigo-700 disabled:bg-slate-300 disabled:text-slate-500 hover:bg-indigo-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition"
+            >
+              選択した人に一斉送信
+            </button>
+          </div>
+
+          <div id="group-roster-list" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 no-scrollbar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL: CONFIRM BATCH CATEGORIZATION (一括分類の確認モーダル)
+    ========================================================== -->
+    <div id="confirm-batch-category-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-xs z-50 flex items-center justify-center p-3">
+      <div class="bg-white w-full rounded-3xl p-5 shadow-2xl border-2 border-indigo-500 space-y-4 max-h-[88%] flex flex-col">
+        <div class="flex items-start gap-2.5 shrink-0">
+          <span class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-800 flex items-center justify-center text-base font-bold shrink-0 mt-0.5">
+            <i class="fa-solid fa-layer-group"></i>
+          </span>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">選択した個人を一括分類しますか？</h3>
+            <p class="text-xs text-slate-600 mt-0.5">トーク履歴や写真・アルバムはそのまま残ります</p>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto space-y-3 no-scrollbar">
+          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3">
+            <p class="text-[11px] font-bold text-indigo-800">移動先のカテゴリ</p>
+            <p id="batch-confirm-target-label" class="text-base font-bold text-indigo-950 mt-0.5"></p>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+            <div class="flex items-center justify-between mb-1.5">
+              <p class="text-[11px] font-bold text-slate-600">対象となる個人</p>
+              <span id="batch-confirm-count-badge" class="bg-indigo-700 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">0人</span>
+            </div>
+            <div id="batch-confirm-names-list" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-950">
+            <p class="font-bold">✅ 過去のトークメッセージや写真・アルバムは削除・変更されません。</p>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2 border-t border-slate-100 shrink-0">
+          <button
+            type="button"
+            onclick="closeModal('confirm-batch-category-modal')"
+            class="flex-1 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition"
+          >
+            キャンセル
+          </button>
+          <button
+            type="button"
+            onclick="executeBatchCategorization()"
+            class="flex-[1.6] py-3 rounded-2xl bg-indigo-700 hover:bg-indigo-800 active:scale-95 text-white font-bold text-xs shadow-md transition"
+          >
+            一括分類を適用する
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL: RELATIONSHIP CATEGORY MANAGER (関係性カテゴリの作成・削除)
+    ========================================================== -->
+    <div id="category-manager-modal" class="hidden absolute inset-0 bg-slate-900/80 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-2 sm:p-3">
+      <div class="bg-white w-full rounded-3xl p-4 sm:p-5 shadow-2xl max-h-[92%] flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-3 shrink-0">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">⚙️ カテゴリ管理（作成・削除）</h3>
+            <p class="text-xs text-slate-600 mt-0.5">個人の分類ラベルを作成・削除できます</p>
+          </div>
+          <button type="button" onclick="closeModal('category-manager-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 mb-3 shrink-0">
+          <p class="text-xs font-bold text-emerald-950 flex items-start gap-1.5 leading-relaxed">
+            <i class="fa-solid fa-circle-info text-emerald-700 mt-0.5 shrink-0"></i>
+            <span>カテゴリの削除は「分類ラベル」だけを削除します。<strong>登録されている個人（相手）・トーク履歴・写真・アルバムは絶対に消えません</strong>（該当の相手は自動で「📁 未分類」に移り、残ります）。</span>
+          </p>
+        </div>
+
+        <div class="flex-1 overflow-y-auto space-y-4 pr-0.5 no-scrollbar">
+          <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 space-y-3">
+            <p class="text-xs font-bold text-indigo-950">＋ 新しいカテゴリを作成</p>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">① アイコンを選ぶ</label>
+              <div id="category-icon-choices" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input
+                id="new-category-name-input"
+                type="text"
+                maxlength="14"
+                placeholder="例：探鳥仲間 / ご近所 / 仕事・役員"
+                class="flex-1 min-w-0 px-3 py-2.5 text-sm rounded-xl border-2 border-slate-200 focus:border-indigo-600 focus:outline-none bg-white font-bold"
+              />
+              <button
+                type="button"
+                onclick="addCustomCategory()"
+                class="bg-indigo-700 hover:bg-indigo-800 active:scale-95 text-white font-bold text-xs px-3.5 py-3 rounded-xl shadow-xs shrink-0 transition whitespace-nowrap"
+              >
+                追加する
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <p class="text-xs font-bold text-slate-700">登録済みのカテゴリ一覧</p>
+              <span class="text-[11px] text-slate-500">相手データは保持されます</span>
+            </div>
+            <div id="category-manager-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <div class="pt-3 mt-3 border-t border-slate-200 shrink-0">
+          <button
+            type="button"
+            onclick="closeModal('category-manager-modal')"
+            class="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm transition"
+          >
+            完了して閉じる
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL: CONFIRM CATEGORY DELETION (カテゴリ削除の確認・相手は消えない明示)
+    ========================================================== -->
+    <div id="confirm-delete-category-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-xs z-50 flex items-center justify-center p-3">
+      <div class="bg-white w-full rounded-3xl p-5 shadow-2xl border-2 border-amber-400 space-y-4">
+        <div class="flex items-start gap-2.5">
+          <span class="w-9 h-9 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center text-base font-bold shrink-0 mt-0.5">
+            <i class="fa-solid fa-tag"></i>
+          </span>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">このカテゴリを削除しますか？</h3>
+            <p id="delete-cat-target-label" class="text-sm font-bold text-indigo-800 mt-1"></p>
+          </div>
+        </div>
+
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-950 space-y-1.5 leading-relaxed">
+          <p class="font-bold text-emerald-900">✅ 相手（個人）・履歴・写真は削除されません</p>
+          <p id="delete-cat-members-note">このカテゴリに紐づく相手は「📁 未分類」へ自動で移動し、カテゴリ一覧や宛先選択に残ります。</p>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button
+            type="button"
+            onclick="closeModal('confirm-delete-category-modal')"
+            class="flex-1 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition"
+          >
+            キャンセル
+          </button>
+          <button
+            type="button"
+            onclick="executeConfirmedCategoryDelete()"
+            class="flex-[1.6] py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-xs shadow-md transition"
+          >
+            カテゴリを削除（相手は消えません）
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL: CHANGE SINGLE CONTACT RELATIONSHIP CATEGORY
+    ========================================================== -->
+    <div id="change-contact-cat-modal" class="hidden absolute inset-0 bg-slate-900/80 backdrop-blur-xs z-50 flex items-center justify-center p-3">
+      <div class="bg-white w-full rounded-3xl p-5 shadow-2xl max-h-[85%] flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-3 shrink-0">
+          <div>
+            <h3 id="change-cat-modal-title" class="text-base font-bold text-slate-900">カテゴリの変更</h3>
+            <p class="text-xs text-slate-600 mt-0.5">所属するカテゴリをタップして変更できます</p>
+          </div>
+          <button type="button" onclick="closeModal('change-contact-cat-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div id="change-cat-options-list" class="flex-1 overflow-y-auto space-y-2 no-scrollbar"></div>
+
+        <div class="pt-3 mt-3 border-t border-slate-200 flex gap-2 shrink-0">
+          <button
+            type="button"
+            onclick="closeModal('change-contact-cat-modal'); openCategoryManagerModal();"
+            class="flex-1 py-3 rounded-2xl bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-xs"
+          >
+            ⚙️ 新しいカテゴリを作る
+          </button>
+          <button
+            type="button"
+            onclick="closeModal('change-contact-cat-modal')"
+            class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold text-xs"
+          >
+            閉じる
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL A: SELECTIVE BULK MESSAGING (CC / BCC STYLE)
+    ========================================================== -->
+    <div id="selective-send-modal" class="hidden absolute inset-0 bg-slate-900/80 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-2 sm:p-3">
+      <div class="bg-white w-full rounded-3xl p-4 sm:p-5 shadow-2xl max-h-[92%] flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-3 shrink-0">
+          <h3 class="text-base font-bold text-slate-900">✉️ 宛先を選んで送信 (CC風)</h3>
+          <button type="button" onclick="closeModal('selective-send-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto space-y-4 pr-0.5 no-scrollbar">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">① 送り方を選ぶ</label>
+            <div class="space-y-2">
+              <label id="mode-card-individual" class="flex items-start gap-2.5 p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50/60 cursor-pointer transition">
+                <input type="radio" name="selective-delivery-mode" value="individual" checked onchange="onSelectiveModeChange(this.value)" class="mt-1 w-4 h-4 accent-indigo-700" />
+                <div>
+                  <p class="text-sm font-bold text-slate-900">各自へ1対1個別送信 (BCC風・他の受信者には非表示)</p>
+                  <p class="text-xs text-slate-600 mt-0.5">選んだ人の個人ルームに同じ内容を送ります。誰に送ったかは他の人には見えません。</p>
+                </div>
+              </label>
+
+              <label id="mode-card-newgroup" class="flex items-start gap-2.5 p-3 rounded-2xl border-2 border-slate-200 bg-white cursor-pointer transition">
+                <input type="radio" name="selective-delivery-mode" value="newgroup" onchange="onSelectiveModeChange(this.value)" class="mt-1 w-4 h-4 accent-indigo-700" />
+                <div>
+                  <p class="text-sm font-bold text-slate-900">選んだ人だけの限定グループを作成して送信 (CC風)</p>
+                  <p class="text-xs text-slate-600 mt-0.5">選んだメンバー全員で会話できる新しいグループルームを作成して送信します。</p>
+                </div>
+              </label>
+            </div>
+
+            <div id="selective-newgroup-name-wrap" class="hidden mt-2.5">
+              <label class="block text-xs font-bold text-slate-700 mb-1">限定グループ名（任意）</label>
+              <input
+                id="selective-newgroup-name"
+                type="text"
+                placeholder="例：二次会メンバー連絡 / 家族連絡"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:border-indigo-600 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-bold text-slate-700">② 送信する相手を選択（<span id="selective-count-label" class="text-indigo-700">0人選択中</span>）</label>
+              <button type="button" onclick="toggleAllSelectiveRecipients()" class="text-xs font-bold text-indigo-700 underline">
+                表示中を全選択/解除
+              </button>
+            </div>
+
+            <div id="selective-filter-chips" class="flex flex-wrap items-center gap-1.5 pb-2"></div>
+
+            <div id="selective-recipient-list" class="max-h-44 overflow-y-auto space-y-1.5 border border-slate-200 rounded-2xl p-2 bg-slate-50"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">③ 送るメッセージ内容 <span class="text-rose-600">*</span></label>
+            <textarea
+              id="selective-message-text"
+              rows="3"
+              placeholder="例：来週の集まりの件で個別に連絡しました！集合時間の確認をお願いします。"
+              class="w-full px-3.5 py-2.5 text-[15px] rounded-2xl border-2 border-slate-200 focus:border-indigo-600 focus:outline-none bg-white leading-relaxed"
+            ></textarea>
+
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onclick="toggleSelectiveSamplePhoto()"
+                class="text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 px-3 py-2 rounded-xl flex items-center gap-1.5 transition"
+              >
+                <i class="fa-solid fa-image"></i>
+                <span id="label-selective-photo">サンプル写真を添付する</span>
+              </button>
+              <span id="selective-photo-status" class="hidden text-xs font-bold text-emerald-700">📷 1枚添付済み</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 mt-3 border-t border-slate-200 flex gap-2 shrink-0">
+          <button type="button" onclick="closeModal('selective-send-modal')" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm">
+            閉じる
+          </button>
+          <button
+            type="button"
+            onclick="openPreSendConfirmation()"
+            class="flex-[2] py-3 rounded-2xl bg-indigo-700 hover:bg-indigo-800 active:scale-95 text-white font-bold text-sm shadow-md flex items-center justify-center gap-1.5"
+          >
+            <span>確認画面へ進む</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL B: PRE-SEND CONFIRMATION SCREEN
+    ========================================================== -->
+    <div id="confirm-send-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-xs z-50 flex items-center justify-center p-3">
+      <div class="bg-white w-full rounded-3xl p-5 shadow-2xl max-h-[90%] flex flex-col border-2 border-amber-400">
+        <div class="flex items-center gap-2 border-b border-slate-200 pb-3 mb-3 shrink-0">
+          <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center text-base font-bold shrink-0">
+            <i class="fa-solid fa-shield-check"></i>
+          </span>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">送信前の最終確認</h3>
+            <p class="text-xs text-slate-600">宛先と送信内容をよくご確認ください</p>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto space-y-3.5 pr-0.5 no-scrollbar">
+          <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+            <p class="text-xs font-bold text-slate-500">送信方法</p>
+            <p id="confirm-delivery-mode" class="text-sm font-bold text-indigo-800 mt-0.5"></p>
+            <p id="confirm-group-title-preview" class="hidden text-xs text-slate-700 mt-1"></p>
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-1.5">
+              <p class="text-xs font-bold text-slate-500">送信先の人数・メンバー一覧</p>
+              <span id="confirm-recipient-count" class="bg-indigo-700 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">
+                0人
+              </span>
+            </div>
+            <div id="confirm-recipient-badges" class="flex flex-wrap gap-1.5 mt-1"></div>
+          </div>
+
+          <div class="bg-amber-50/60 p-3.5 rounded-2xl border border-amber-200">
+            <p class="text-xs font-bold text-amber-900 mb-1.5">送信するメッセージ内容</p>
+            <p id="confirm-message-body" class="text-[15px] text-slate-900 whitespace-pre-wrap leading-relaxed bg-white p-3 rounded-xl border border-amber-200/80"></p>
+            <div id="confirm-photo-preview-box" class="hidden mt-2.5">
+              <p class="text-xs font-bold text-amber-900 mb-1">添付写真：</p>
+              <img id="confirm-photo-img" src="" alt="添付写真確認" class="w-full max-h-36 object-cover rounded-xl border border-amber-300" />
+            </div>
+          </div>
+
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-center">
+            <p class="text-sm font-bold text-rose-800">
+              この内容で送信します。よろしいですか？
+            </p>
+          </div>
+        </div>
+
+        <div class="pt-3 mt-3 border-t border-slate-200 flex gap-2 shrink-0">
+          <button
+            type="button"
+            onclick="closeModal('confirm-send-modal')"
+            class="flex-1 py-3.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm transition"
+          >
+            戻って修正する
+          </button>
+          <button
+            type="button"
+            onclick="executeSelectiveSend()"
+            class="flex-[2] py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-sm shadow-md transition"
+          >
+            内容を確認して送信する
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         OVERLAY 1: 1-ON-1 IP CALL SCREEN
+    ========================================================== -->
+    <div id="call-overlay" class="hidden absolute inset-0 bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 text-white z-40 flex flex-col justify-between p-6">
+      <div class="text-center mt-5">
+        <span class="inline-flex items-center gap-1.5 bg-white/10 text-emerald-300 text-xs font-semibold px-3 py-1 rounded-full">
+          <i class="fa-solid fa-lock text-[10px]"></i> WebRTC 暗号化 1対1通話
+        </span>
+      </div>
+
+      <div class="flex flex-col items-center text-center my-auto">
+        <div class="relative mb-5">
+          <div id="call-pulse-ring" class="call-pulse absolute inset-0 rounded-full bg-emerald-400/30"></div>
+          <div id="call-avatar" class="relative w-28 h-28 rounded-full bg-indigo-600 border-4 border-white/20 flex items-center justify-center text-4xl font-bold shadow-2xl">
+            佐
+          </div>
+        </div>
+
+        <h3 id="call-partner-name" class="text-2xl font-bold tracking-wide">佐藤 健一</h3>
+        <p id="call-partner-sub" class="text-sm text-slate-300 mt-1">3年B組・個人連絡</p>
+
+        <div class="mt-4 h-12 flex flex-col items-center justify-center">
+          <p id="call-status-text" class="text-base font-semibold text-amber-300 animate-pulse">呼び出し中...</p>
+          <p id="call-timer" class="hidden text-2xl font-mono font-bold text-emerald-300 tracking-wider">通話中 00:00</p>
+        </div>
+
+        <div id="call-waveform" class="hidden flex items-center justify-center gap-1.5 h-9 mt-2">
+          <span class="wave-bar w-1.5 bg-emerald-400 rounded-full"></span>
+          <span class="wave-bar w-1.5 bg-emerald-400 rounded-full"></span>
+          <span class="wave-bar w-1.5 bg-emerald-400 rounded-full"></span>
+          <span class="wave-bar w-1.5 bg-emerald-400 rounded-full"></span>
+          <span class="wave-bar w-1.5 bg-emerald-400 rounded-full"></span>
+        </div>
+
+        <div id="call-video-box" class="hidden mt-4 w-full max-w-[260px] h-32 rounded-2xl bg-slate-800/90 border border-white/15 flex flex-col items-center justify-center text-xs text-slate-300 p-3">
+          <i class="fa-solid fa-video text-2xl text-emerald-400 mb-1.5"></i>
+          <span>カメラ映像オン（デモ表示）</span>
+          <span class="text-[10px] text-slate-400 mt-0.5">※本番環境ではここに相手の映像が映ります</span>
+        </div>
+      </div>
+
+      <div class="space-y-6 mb-4">
+        <div class="grid grid-cols-3 gap-3 max-w-[300px] mx-auto">
+          <button type="button" onclick="toggleMute()" id="btn-mute" class="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-white/10 hover:bg-white/20 transition">
+            <i id="icon-mute" class="fa-solid fa-microphone text-xl"></i>
+            <span id="label-mute" class="text-xs">マイクON</span>
+          </button>
+
+          <button type="button" onclick="toggleSpeaker()" id="btn-speaker" class="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-white/10 hover:bg-white/20 transition">
+            <i id="icon-speaker" class="fa-solid fa-volume-high text-xl"></i>
+            <span id="label-speaker" class="text-xs">スピーカー</span>
+          </button>
+
+          <button type="button" onclick="toggleVideo()" id="btn-video" class="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-white/10 hover:bg-white/20 transition">
+            <i id="icon-video" class="fa-solid fa-video-slash text-xl"></i>
+            <span id="label-video" class="text-xs">ビデオOFF</span>
+          </button>
+        </div>
+
+        <div class="flex justify-center">
+          <button
+            type="button"
+            onclick="endCall()"
+            class="w-20 h-20 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-95 text-white flex flex-col items-center justify-center shadow-xl transition"
+          >
+            <i class="fa-solid fa-phone-slash text-2xl"></i>
+            <span class="text-[11px] font-bold mt-1">終了</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         OVERLAY 2: INCOMING CALL SCREEN
+    ========================================================== -->
+    <div id="incoming-call-overlay" class="hidden absolute inset-0 bg-slate-900/95 backdrop-blur-md text-white z-50 flex flex-col justify-between p-6">
+      <div class="mt-8 text-center">
+        <span class="inline-block bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold px-3.5 py-1 rounded-full animate-bounce">
+          🔔 さくら連絡帳 着信中...
+        </span>
+      </div>
+
+      <div class="flex flex-col items-center text-center">
+        <div class="relative mb-5">
+          <div class="call-pulse absolute inset-0 rounded-full bg-emerald-400/40"></div>
+          <div class="relative w-28 h-28 rounded-full bg-amber-600 border-4 border-white/25 flex items-center justify-center text-4xl font-bold shadow-2xl">
+            佐
+          </div>
+        </div>
+        <h3 class="text-2xl font-bold">佐藤 健一 さん</h3>
+        <p class="text-sm text-slate-300 mt-1">1対1の音声通話リクエストが届いています</p>
+      </div>
+
+      <div class="flex items-center justify-around max-w-[300px] w-full mx-auto mb-8">
+        <button type="button" onclick="declineIncomingCall()" class="flex flex-col items-center gap-2">
+          <div class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center text-2xl shadow-lg">
+            <i class="fa-solid fa-phone-slash"></i>
+          </div>
+          <span class="text-sm font-bold text-slate-200">拒否</span>
+        </button>
+
+        <button type="button" onclick="acceptIncomingCall()" class="flex flex-col items-center gap-2">
+          <div class="w-16 h-16 rounded-full bg-emerald-500 hover:bg-emerald-600 flex items-center justify-center text-2xl shadow-lg animate-pulse">
+            <i class="fa-solid fa-phone"></i>
+          </div>
+          <span class="text-sm font-bold text-emerald-300">応答する</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         OVERLAY 3: FULLSCREEN PHOTO LIGHTBOX
+    ========================================================== -->
+    <div id="photo-lightbox" class="hidden absolute inset-0 bg-slate-950/95 z-50 flex flex-col justify-between p-4 text-white">
+      <div class="flex items-center justify-between pt-2">
+        <div class="min-w-0">
+          <p id="lightbox-caption" class="text-sm font-bold truncate">写真のプレビュー</p>
+          <p id="lightbox-meta" class="text-xs text-slate-400">投稿者</p>
+        </div>
+        <button type="button" onclick="closeLightbox()" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-lg shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 flex items-center justify-center my-3 overflow-hidden">
+        <img id="lightbox-img" src="" alt="拡大写真" class="max-w-full max-h-full rounded-2xl object-contain shadow-2xl" />
+      </div>
+
+      <div class="text-center pb-2">
+        <button type="button" onclick="closeLightbox()" class="bg-white/15 hover:bg-white/25 px-6 py-2.5 rounded-full text-xs font-bold">
+          閉じる
+        </button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         OTHER MODALS (PHOTO PICKER, NEW ROOM + DYNAMIC CATEGORIES, ALBUM, SCHEDULE, POLL, GUIDE)
+    ========================================================== -->
+    <div id="photo-picker-modal" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-2 sm:p-3">
+      <div class="bg-white w-full rounded-3xl p-5 shadow-2xl max-h-[88%] flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3 shrink-0">
+          <h3 id="photo-picker-title" class="text-base font-bold text-slate-900">写真を選んで送信</h3>
+          <button type="button" onclick="closeModal('photo-picker-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="overflow-y-auto space-y-4 no-scrollbar">
+          <div class="bg-indigo-50/80 border-2 border-dashed border-indigo-300 rounded-2xl p-4 text-center">
+            <label class="cursor-pointer block">
+              <div class="w-11 h-11 mx-auto rounded-full bg-indigo-600 text-white flex items-center justify-center text-lg mb-2 shadow-xs">
+                <i class="fa-solid fa-folder-open"></i>
+              </div>
+              <span class="block text-sm font-bold text-indigo-950">スマホの写真フォルダから選ぶ</span>
+              <span class="block text-xs text-indigo-700 mt-0.5">カメラロール・ギャラリーの画像を選択できます</span>
+              <input id="real-photo-input" type="file" accept="image/*" onchange="handleRealPhotoSelect(event)" class="hidden" />
+            </label>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-slate-700 mb-2">またはデモ用サンプル写真から選ぶ（ワンタップ）：</p>
+            <div id="sample-photos-grid" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">写真への一言メモ（任意）</label>
+            <input id="photo-caption-input" type="text" placeholder="例：高塔山での観察会の写真です！" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- New Group / 1-on-1 Contact with Dynamic Relationship Categories -->
+    <div id="new-room-modal" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-2 sm:p-3">
+      <div class="bg-white w-full rounded-3xl p-5 shadow-2xl max-h-[88%] flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3 shrink-0">
+          <h3 class="text-base font-bold text-slate-900">新規グループ / 個人追加</h3>
+          <button type="button" onclick="closeModal('new-room-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl mb-4 shrink-0">
+          <button type="button" onclick="switchNewRoomMode('direct')" id="mode-btn-direct" class="py-2 rounded-xl text-xs font-bold bg-white text-emerald-700 shadow-xs transition">
+            👤 個人 (1対1) を追加
+          </button>
+          <button type="button" onclick="switchNewRoomMode('group')" id="mode-btn-group" class="py-2 rounded-xl text-xs font-bold text-slate-600 transition">
+            👥 グループを作る
+          </button>
+        </div>
+
+        <div id="form-new-direct" class="space-y-3.5 overflow-y-auto no-scrollbar">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">相手の名前・呼び名 <span class="text-rose-500">*</span></label>
+            <input id="new-direct-name" type="text" placeholder="例：山縣 恵子 / 田中 健司" class="w-full px-3.5 py-3 text-sm rounded-2xl border-2 border-slate-200 bg-slate-50" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-bold text-slate-700">カテゴリを選ぶ <span class="text-rose-500">*</span></label>
+              <button
+                type="button"
+                onclick="closeModal('new-room-modal'); openCategoryManagerModal();"
+                class="text-[11px] font-bold text-indigo-700 underline"
+              >
+                ⚙️ カテゴリを新規作成
+              </button>
+            </div>
+            <div id="new-direct-category-options" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ひとことメモ（任意）</label>
+            <input id="new-direct-memo" type="text" placeholder="例：家の用事・買い物連絡用" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50" />
+          </div>
+
+          <button type="button" onclick="createNewDirectRoom()" class="w-full py-3.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-md">
+            1対1連絡を追加する
+          </button>
+        </div>
+
+        <div id="form-new-group" class="hidden space-y-3.5 overflow-y-auto no-scrollbar">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">グループ名 <span class="text-rose-500">*</span></label>
+            <input id="new-group-name" type="text" placeholder="例：同窓会・53回生連絡網 / 野鳥・山歩きグループ" class="w-full px-3.5 py-3 text-sm rounded-2xl border-2 border-slate-200 bg-slate-50" />
+          </div>
+          <button type="button" onclick="createNewGroupRoom()" class="w-full py-3.5 rounded-2xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-sm shadow-md">
+            グループを作成する
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="create-album-modal" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white w-full rounded-3xl p-5 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+          <h3 class="text-base font-bold text-slate-900">新しいアルバムを作成</h3>
+          <button type="button" onclick="closeModal('create-album-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">アルバム名 <span class="text-rose-500">*</span></label>
+            <input id="new-album-title" type="text" placeholder="例：2026年 忘年会・近況写真" class="w-full px-3.5 py-3 text-sm rounded-2xl border-2 border-slate-200 bg-slate-50" />
+          </div>
+          <button type="button" onclick="submitNewAlbum()" class="w-full py-3.5 rounded-2xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-sm shadow-md">
+            アルバムを作成する
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="create-schedule-modal" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-2 sm:p-3">
+      <div class="bg-white w-full rounded-3xl p-5 shadow-2xl max-h-[88%] flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3 shrink-0">
+          <h3 class="text-base font-bold text-slate-900">新しい日程調整を作る</h3>
+          <button type="button" onclick="closeModal('create-schedule-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="overflow-y-auto space-y-4 pr-1 no-scrollbar">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">対象グループ</label>
+            <select id="new-schedule-room" class="w-full px-3.5 py-2.5 text-sm rounded-2xl border border-slate-200 bg-slate-50 font-bold text-slate-700">
+              <option value="同窓会・53回生連絡網">同窓会・53回生連絡網</option>
+              <option value="野鳥・山歩きグループ">野鳥・山歩きグループ</option>
+              <option value="幹事グループ">幹事グループ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">イベント名・タイトル <span class="text-rose-500">*</span></label>
+            <input id="new-schedule-title" type="text" placeholder="例：春のミニ同窓会" class="w-full px-3.5 py-3 text-sm rounded-2xl border-2 border-slate-200 bg-slate-50" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">候補日（2つ以上入力）</label>
+            <div id="schedule-candidate-inputs" class="space-y-2"></div>
+            <button type="button" onclick="addScheduleCandidateRow()" class="mt-2.5 w-full py-2.5 rounded-xl border-2 border-dashed border-indigo-300 text-indigo-700 hover:bg-indigo-50 text-xs font-bold">
+              ＋ 候補日を追加
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 mt-3 border-t border-slate-100 flex gap-2 shrink-0">
+          <button type="button" onclick="closeModal('create-schedule-modal')" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm">キャンセル</button>
+          <button type="button" onclick="submitNewSchedule()" class="flex-[2] py-3 rounded-2xl bg-indigo-700 text-white font-bold text-sm shadow-md">作成して公開する</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="create-poll-modal" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-2 sm:p-3">
+      <div class="bg-white w-full rounded-3xl p-5 shadow-2xl max-h-[88%] flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3 shrink-0">
+          <h3 class="text-base font-bold text-slate-900">新しい投票を作る</h3>
+          <button type="button" onclick="closeModal('create-poll-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="overflow-y-auto space-y-4 pr-1 no-scrollbar">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">対象グループ</label>
+            <select id="new-poll-room" class="w-full px-3.5 py-2.5 text-sm rounded-2xl border border-slate-200 bg-slate-50 font-bold text-slate-700">
+              <option value="同窓会・53回生連絡網">同窓会・53回生連絡網</option>
+              <option value="野鳥・山歩きグループ">野鳥・山歩きグループ</option>
+              <option value="幹事グループ">幹事グループ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">質問タイトル <span class="text-rose-500">*</span></label>
+            <input id="new-poll-title" type="text" placeholder="例：二次会の場所どこにする？" class="w-full px-3.5 py-3 text-sm rounded-2xl border-2 border-slate-200 bg-slate-50" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">選択肢（2つ以上入力）</label>
+            <div id="poll-option-inputs" class="space-y-2"></div>
+            <button type="button" onclick="addPollOptionRow()" class="mt-2.5 w-full py-2.5 rounded-xl border-2 border-dashed border-emerald-300 text-emerald-700 hover:bg-emerald-50 text-xs font-bold">
+              ＋ 選択肢を追加
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 mt-3 border-t border-slate-100 flex gap-2 shrink-0">
+          <button type="button" onclick="closeModal('create-poll-modal')" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm">キャンセル</button>
+          <button type="button" onclick="submitNewPoll()" class="flex-[2] py-3 rounded-2xl bg-emerald-700 text-white font-bold text-sm shadow-md">作成して公開する</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pwa-guide-modal" class="hidden absolute inset-0 bg-slate-900/75 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-3">
+      <div class="bg-white w-full rounded-3xl p-5 shadow-2xl max-h-[85%] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+          <h3 class="text-base font-bold text-slate-900">ホーム画面にアイコンを追加する方法</h3>
+          <button type="button" onclick="closeModal('pwa-guide-modal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+            <p class="font-bold text-slate-800 text-sm mb-1">🍎 iPhone（Safari）の場合</p>
+            <p class="text-slate-700 leading-relaxed">画面下の共有ボタン（□に↑）→「ホーム画面に追加」→右上の「追加」をタップ。</p>
+          </div>
+          <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+            <p class="font-bold text-slate-800 text-sm mb-1">🤖 Android（Chrome）の場合</p>
+            <p class="text-slate-700 leading-relaxed">画面右上の「⋮」メニュー →「アプリをインストール」または「ホーム画面に追加」をタップ。</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('pwa-guide-modal')" class="w-full mt-4 bg-indigo-700 text-white font-bold text-sm py-3 rounded-2xl">
+          閉じる
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden absolute top-14 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg z-50 whitespace-nowrap">
+      通知
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_PHOTOS = [
+      {
+        id: "sample-autumn",
+        title: "高塔山観察会・紅葉と野鳥",
+        svgDataUri: "data:image/svg+xml;utf8," + encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#bae6fd"/>
+              </linearGradient>
+            </defs>
+            <rect width="400" height="280" fill="url(#sky)"/>
+            <circle cx="320" cy="60" r="28" fill="#fef08a"/>
+            <polygon points="0,240 120,95 250,240" fill="#b45309"/>
+            <polygon points="140,240 270,80 400,240" fill="#9a3412"/>
+            <polygon points="60,240 180,120 310,240" fill="#ea580c"/>
+            <path d="M110,70 Q125,58 140,70 Q155,58 170,70" stroke="#1e293b" stroke-width="3" fill="none"/>
+            <path d="M185,55 Q197,46 209,55 Q221,46 233,55" stroke="#1e293b" stroke-width="2.5" fill="none"/>
+            <rect y="220" width="400" height="60" fill="#15803d"/>
+            <text x="20" y="258" font-family="sans-serif" font-size="18" font-weight="bold" fill="#ffffff">🍁 高塔山観察会・秋の紅葉</text>
+          </svg>
+        `)
+      },
+      {
+        id: "sample-reunion",
+        title: "同窓会乾杯・集合記念写真",
+        svgDataUri: "data:image/svg+xml;utf8," + encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280">
+            <rect width="400" height="280" fill="#fef3c7"/>
+            <rect x="20" y="20" width="360" height="240" rx="20" fill="#fffbeb" stroke="#f59e0b" stroke-width="4"/>
+            <circle cx="120" cy="115" r="30" fill="#4f46e5"/>
+            <circle cx="200" cy="105" r="32" fill="#d97706"/>
+            <circle cx="280" cy="115" r="30" fill="#0d9488"/>
+            <rect x="85" y="152" width="70" height="55" rx="16" fill="#6366f1"/>
+            <rect x="163" y="145" width="74" height="62" rx="16" fill="#f59e0b"/>
+            <rect x="245" y="152" width="70" height="55" rx="16" fill="#14b8a6"/>
+            <text x="200" y="58" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#92400e">🌸 さくら同窓会 集合記念</text>
+            <text x="200" y="242" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#b45309">みんな元気で再会！</text>
+          </svg>
+        `)
+      },
+      {
+        id: "sample-onsen",
+        title: "秋の同窓会旅行・温泉夕暮れ",
+        svgDataUri: "data:image/svg+xml;utf8," + encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280">
+            <defs>
+              <linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1e1b4b"/>
+                <stop offset="55%" stop-color="#be123c"/>
+                <stop offset="100%" stop-color="#f97316"/>
+              </linearGradient>
+            </defs>
+            <rect width="400" height="280" fill="url(#sunset)"/>
+            <circle cx="200" cy="145" r="42" fill="#fde047" opacity="0.9"/>
+            <rect y="175" width="400" height="105" fill="#0f172a"/>
+            <ellipse cx="200" cy="220" rx="150" ry="32" fill="#0284c7" opacity="0.7"/>
+            <text x="20" y="42" font-family="sans-serif" font-size="19" font-weight="bold" fill="#fef08a">♨️ 秋の同窓会旅行 候補地</text>
+          </svg>
+        `)
+      }
+    ];
+
+    const CATEGORY_ICON_PALETTE = ["🏠", "⛰️", "🌸", "🐦", "⛺", "🎾", "🍻", "🏥", "🏢", "📌", "🎵", "🚗"];
+
+    const COLOR_STYLES = [
+      { badgeBg: "bg-rose-100 text-rose-800 border-rose-200", chipBg: "bg-rose-50 text-rose-800 border-rose-200", chipActive: "bg-rose-600 text-white border-rose-600", avatarBg: "bg-rose-600" },
+      { badgeBg: "bg-emerald-100 text-emerald-800 border-emerald-200", chipBg: "bg-emerald-50 text-emerald-800 border-emerald-200", chipActive: "bg-emerald-600 text-white border-emerald-600", avatarBg: "bg-emerald-600" },
+      { badgeBg: "bg-amber-100 text-amber-900 border-amber-200", chipBg: "bg-amber-50 text-amber-900 border-amber-200", chipActive: "bg-amber-600 text-white border-amber-600", avatarBg: "bg-amber-600" },
+      { badgeBg: "bg-sky-100 text-sky-900 border-sky-200", chipBg: "bg-sky-50 text-sky-900 border-sky-200", chipActive: "bg-sky-600 text-white border-sky-600", avatarBg: "bg-sky-600" },
+      { badgeBg: "bg-purple-100 text-purple-900 border-purple-200", chipBg: "bg-purple-50 text-purple-900 border-purple-200", chipActive: "bg-purple-600 text-white border-purple-600", avatarBg: "bg-purple-600" },
+      { badgeBg: "bg-teal-100 text-teal-900 border-teal-200", chipBg: "bg-teal-50 text-teal-900 border-teal-200", chipActive: "bg-teal-600 text-white border-teal-600", avatarBg: "bg-teal-600" }
+    ];
+
+    let relationshipCategories = [
+      { id: "cat-family", name: "家族", icon: "🏠", styleIdx: 0 },
+      { id: "cat-hobby", name: "趣味仲間", icon: "⛰️", styleIdx: 1 },
+      { id: "cat-alumni", name: "同窓生・知人", icon: "🌸", styleIdx: 2 }
+    ];
+
+    let selectedNewCatIcon = "🐦";
+    let pendingDeleteCategoryId = null;
+
+    function getCategoryObj(catId) {
+      return relationshipCategories.find(c => c.id === catId) || null;
+    }
+
+    function getCategoryBadgeHtml(catId, extraClasses = "") {
+      const cat = getCategoryObj(catId);
+      if (!cat) {
+        return `<span class="bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold px-2 py-0.5 rounded-md ${extraClasses}">📁 未分類</span>`;
+      }
+      const st = COLOR_STYLES[cat.styleIdx % COLOR_STYLES.length];
+      return `<span class="${st.badgeBg} border text-[11px] font-bold px-2 py-0.5 rounded-md ${extraClasses}">${escapeHtml(cat.icon)} ${escapeHtml(cat.name)}</span>`;
+    }
+
+    const contactsData = [
+      { id: "c-fam1", name: "山縣 恵子", categoryId: "cat-family", role: "家族", sub: "家族・1対1連絡", status: "online", note: "買い物や夕食の連絡はいつでもどうぞ", avatar: "恵", color: "bg-rose-600", groups: [] },
+      { id: "c-fam2", name: "山縣 健太", categoryId: "cat-family", role: "家族", sub: "家族・1対1連絡", status: "online", note: "週末の予定や写真を共有中", avatar: "健", color: "bg-pink-600", groups: [] },
+      { id: "c4", name: "鈴木 誠", categoryId: "cat-hobby", role: "メンバー", sub: "野鳥・山歩きグループ（3年B組）", status: "online", note: "週末は高塔山や野鳥撮影に行ってます", avatar: "鈴", color: "bg-teal-600", groups: ["room-alumni-53", "room-birdwalk"] },
+      { id: "c5", name: "渡辺 健太", categoryId: "cat-hobby", role: "メンバー", sub: "野鳥・山歩きグループ（3年A組）", status: "away", note: "観察会の集合時間など個別にどうぞ", avatar: "渡", color: "bg-emerald-600", groups: ["room-alumni-53", "room-birdwalk"] },
+      { id: "c1", name: "山本 浩二", categoryId: "cat-alumni", role: "幹事", sub: "同窓会・53回生（3年A組）", status: "online", note: "会場手配・出欠とりまとめ担当です", avatar: "山", color: "bg-indigo-600", groups: ["room-alumni-53", "room-kanji"] },
+      { id: "c2", name: "佐藤 健一", categoryId: "cat-alumni", role: "幹事", sub: "同窓会・53回生（3年B組）", status: "online", note: "夜19時〜22時ごろ通話OKです！", avatar: "佐", color: "bg-amber-600", groups: ["room-alumni-53", "room-kanji", "room-birdwalk"] },
+      { id: "c3", name: "高橋 美智子", categoryId: "cat-alumni", role: "メンバー", sub: "同窓会・53回生（3年C組）", status: "online", note: "写真係やってます。個別連絡も歓迎！", avatar: "高", color: "bg-purple-600", groups: ["room-alumni-53", "room-kanji"] }
+    ];
+
+    const roomsData = [
+      {
+        id: "room-alumni-53",
+        type: "group",
+        name: "同窓会・53回生連絡網",
+        memberIds: ["c1", "c2", "c3", "c4", "c5"],
+        avatar: "🌸",
+        avatarBg: "bg-amber-100 text-amber-900",
+        unread: 2,
+        lastTime: "12:18",
+        messages: [
+          { id: 101, sender: "山本 浩二（幹事）", avatar: "山", color: "bg-indigo-600", time: "10:15", text: "53回生のみなさんお疲れさまです！秋の同窓会について「日程・投票」タブに候補日と場所アンケートを作りました。回答よろしくお願いします🙇‍♂️", photoUrl: null, photoCaption: "", likes: 9, likedByMe: true, isMine: false },
+          { id: 102, sender: "佐藤 健一", avatar: "佐", color: "bg-amber-600", time: "11:05", text: "下見で行ってきた温泉候補地の写真送るね！景色最高だったよ〜♨️", photoUrl: SAMPLE_PHOTOS[2].svgDataUri, photoCaption: "秋の同窓会旅行・温泉夕暮れ", likes: 7, likedByMe: false, isMine: false }
+        ],
+        albums: [
+          {
+            id: "alb-1",
+            title: "53回生 同窓会アルバム",
+            photos: [
+              { id: "ph-1", url: SAMPLE_PHOTOS[2].svgDataUri, caption: "露天風呂からの夕焼け", author: "佐藤 健一", date: "2026/10/02" },
+              { id: "ph-2", url: SAMPLE_PHOTOS[1].svgDataUri, caption: "前回の集合記念写真", author: "山本 浩二", date: "2026/10/05" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "room-birdwalk",
+        type: "group",
+        name: "野鳥・山歩きグループ",
+        memberIds: ["c2", "c4", "c5"],
+        avatar: "⛰️",
+        avatarBg: "bg-emerald-100 text-emerald-800",
+        unread: 1,
+        lastTime: "09:40",
+        messages: [
+          { id: 301, sender: "鈴木 誠", avatar: "鈴", color: "bg-teal-600", time: "09:40", text: "今朝の高塔山観察会での写真です！野鳥の群れと紅葉が綺麗でした〜", photoUrl: SAMPLE_PHOTOS[0].svgDataUri, photoCaption: "高塔山観察会・紅葉と野鳥", likes: 6, likedByMe: false, isMine: false }
+        ],
+        albums: [
+          {
+            id: "alb-hike-1",
+            title: "高塔山・野鳥観察記録",
+            photos: [
+              { id: "ph-h1", url: SAMPLE_PHOTOS[0].svgDataUri, caption: "高塔山山頂付近の紅葉", author: "鈴木 誠", date: "2026/10/10" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "room-kanji",
+        type: "group",
+        name: "幹事グループ",
+        memberIds: ["c1", "c2", "c3"],
+        avatar: "📋",
+        avatarBg: "bg-indigo-100 text-indigo-800",
+        unread: 0,
+        lastTime: "昨日",
+        messages: [
+          { id: 201, sender: "山本 浩二", avatar: "山", color: "bg-indigo-600", time: "昨日 19:30", text: "お店の仮予約、15〜20名で押さえました！最終人数は来週確定しましょう。", photoUrl: null, photoCaption: "", likes: 4, likedByMe: true, isMine: false }
+        ],
+        albums: []
+      },
+      {
+        id: "room-direct-fam1",
+        type: "direct",
+        contactId: "c-fam1",
+        categoryId: "cat-family",
+        name: "山縣 恵子",
+        partnerName: "山縣 恵子",
+        partnerSub: "家族・1対1連絡",
+        avatar: "恵",
+        avatarBg: "bg-rose-600 text-white",
+        unread: 1,
+        lastTime: "17:45",
+        messages: [
+          { id: 410, sender: "山縣 恵子", avatar: "恵", color: "bg-rose-600", time: "17:45", text: "帰りに駅前のスーパーで牛乳だけ買ってきてくれる？終わったら電話してね。", photoUrl: null, photoCaption: "", likes: 1, likedByMe: false, isMine: false }
+        ],
+        albums: [
+          {
+            id: "alb-fam-1",
+            title: "家族の思い出アルバム",
+            photos: [
+              { id: "ph-f1", url: SAMPLE_PHOTOS[1].svgDataUri, caption: "週末の集まり", author: "山縣 恵子", date: "2026/11/03" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "room-direct-c4",
+        type: "direct",
+        contactId: "c4",
+        categoryId: "cat-hobby",
+        name: "鈴木 誠",
+        partnerName: "鈴木 誠",
+        partnerSub: "野鳥・山歩きグループ（1対1）",
+        avatar: "鈴",
+        avatarBg: "bg-teal-600 text-white",
+        unread: 0,
+        lastTime: "昨日",
+        messages: [
+          { id: 420, sender: "鈴木 誠", avatar: "鈴", color: "bg-teal-600", time: "昨日 20:10", text: "日曜の朝、双眼鏡の予備を持っていきましょうか？車で迎えに行きますよ！", photoUrl: null, photoCaption: "", likes: 1, likedByMe: true, isMine: false }
+        ],
+        albums: []
+      },
+      {
+        id: "room-direct-c2",
+        type: "direct",
+        contactId: "c2",
+        categoryId: "cat-alumni",
+        name: "佐藤 健一",
+        partnerName: "佐藤 健一",
+        partnerSub: "同窓会・53回生（個人1対1）",
+        avatar: "佐",
+        avatarBg: "bg-amber-600 text-white",
+        unread: 1,
+        lastTime: "18:20",
+        messages: [
+          { id: 401, sender: "佐藤 健一", avatar: "佐", color: "bg-amber-600", time: "18:20", text: "お疲れ！こっちに切り替えられたね。今夜20時すぎにちょっと電話できる？", photoUrl: null, photoCaption: "", likes: 1, likedByMe: false, isMine: false }
+        ],
+        albums: []
+      }
+    ];
+
+    const scheduleItems = [
+      {
+        id: "sched-1",
+        roomName: "同窓会・53回生連絡網",
+        title: "2026年 秋の同窓会 開催日調整",
+        creator: "山本 浩二（幹事）",
+        baseRespondents: 9,
+        dates: [
+          { id: "d1", dateLabel: "10月17日(土) 17:00〜", myChoice: null, okMembers: ["山本", "佐藤", "高橋", "伊藤", "渡辺"], maybeMembers: ["鈴木"], ngMembers: ["小林"] },
+          { id: "d2", dateLabel: "10月24日(土) 17:00〜", myChoice: null, okMembers: ["山本", "佐藤", "鈴木", "高橋", "伊藤", "中村", "小林"], maybeMembers: ["渡辺"], ngMembers: [] },
+          { id: "d3", dateLabel: "11月7日(土) 17:00〜", myChoice: null, okMembers: ["山本", "渡辺"], maybeMembers: ["佐藤", "鈴木"], ngMembers: ["伊藤", "中村"] }
+        ]
+      }
+    ];
+
+    const pollItems = [
+      {
+        id: "poll-1",
+        roomName: "同窓会・53回生連絡網",
+        title: "次回の開催場所・スタイルは？",
+        creator: "山本 浩二（幹事）",
+        myChoices: [],
+        options: [
+          { id: "p1", label: "♨️ 温泉旅館で一泊宴会（近場の温泉地）", baseVotes: 6 },
+          { id: "p2", label: "🍻 駅近の個室居酒屋でゆったり懇親会", baseVotes: 4 },
+          { id: "p3", label: "🍽️ 昼からホテルランチ会（日帰り）", baseVotes: 2 }
+        ]
+      }
+    ];
+
+    let currentUser = "山縣 数弘";
+    let isBiometricRegistered = false;
+
+    let primarySectionMode = "all"; // 'all' | 'group' | 'category'
+    let relationshipFilter = "all"; // 'all' | categoryId | 'unassigned'
+
+    let activeRoomId = null;
+    let activeAlbumId = null;
+    let photoPickerTarget = "chat";
+
+    let batchCategorizeMode = false;
+    let batchSelectedRoomIds = [];
+
+    let selectedRosterIds = [];
+    let selectiveRecipientIds = [];
+    let selectiveFilter = "all";
+    let selectiveDeliveryMode = "individual";
+    let selectivePhotoDataUrl = null;
+
+    function updateClock() {
+      const el = document.getElementById('status-clock');
+      if (!el) return;
+      const now = new Date();
+      el.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+    setInterval(updateClock, 15000);
+    updateClock();
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    // =========================================================
+    // PRIMARY SECTION NAVIGATION: すべて / グループ / カテゴリ
+    // =========================================================
+    function setPrimarySectionMode(mode) {
+      primarySectionMode = mode;
+
+      const tabs = ['all', 'group', 'category'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`primary-tab-${t}`);
+        if (!btn) return;
+        if (t === mode) {
+          btn.className = "py-2 px-2 rounded-lg bg-white text-indigo-700 shadow-xs transition whitespace-nowrap";
+        } else {
+          btn.className = "py-2 px-2 rounded-lg text-slate-600 hover:text-slate-900 transition whitespace-nowrap";
+        }
+      });
+
+      const catPanel = document.getElementById('category-classification-panel');
+      if (mode === 'category') {
+        catPanel.classList.remove('hidden');
+      } else {
+        catPanel.classList.add('hidden');
+        relationshipFilter = 'all';
+        if (batchCategorizeMode) {
+          toggleBatchCategorizeMode(false);
+          return;
+        }
+      }
+
+      updatePrimarySectionHeading();
+      renderCategoryFilterPills();
+      renderRoomsList();
+    }
+
+    function updatePrimarySectionHeading() {
+      const headingEl = document.getElementById('list-section-heading');
+      const headerTitleEl = document.getElementById('main-header-title');
+      if (!headingEl) return;
+
+      if (primarySectionMode === 'all') {
+        headingEl.innerHTML = `<span>すべて</span>`;
+        if (headerTitleEl && document.getElementById('tab-rooms') && !document.getElementById('tab-rooms').classList.contains('hidden')) {
+          headerTitleEl.textContent = "すべて";
+        }
+      } else if (primarySectionMode === 'group') {
+        headingEl.innerHTML = `<span>グループ</span>`;
+        if (headerTitleEl && document.getElementById('tab-rooms') && !document.getElementById('tab-rooms').classList.contains('hidden')) {
+          headerTitleEl.textContent = "グループ";
+        }
+      } else {
+        if (relationshipFilter === 'all') {
+          headingEl.innerHTML = `<span>カテゴリ分類</span><span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">全カテゴリ</span>`;
+        } else if (relationshipFilter === 'unassigned') {
+          headingEl.innerHTML = `<span>カテゴリ分類</span><span class="text-xs font-bold bg-slate-200 text-slate-800 px-2 py-0.5 rounded-full">📁 未分類</span>`;
+        } else {
+          const cat = getCategoryObj(relationshipFilter);
+          const label = cat ? `${cat.icon} ${cat.name}` : 'カテゴリ';
+          headingEl.innerHTML = `<span>カテゴリ分類</span><span class="text-xs font-bold bg-indigo-600 text-white px-2.5 py-0.5 rounded-full">${escapeHtml(label)}</span>`;
+        }
+        if (headerTitleEl && document.getElementById('tab-rooms') && !document.getElementById('tab-rooms').classList.contains('hidden')) {
+          headerTitleEl.textContent = "カテゴリ";
+        }
+      }
+    }
+
+    function setRelationshipFilter(catId) {
+      relationshipFilter = catId;
+      if (primarySectionMode !== 'category') {
+        setPrimarySectionMode('category');
+        return;
+      }
+      updatePrimarySectionHeading();
+      renderCategoryFilterPills();
+      renderRoomsList();
+    }
+
+    function renderCategoryFilterPills() {
+      const container = document.getElementById('category-filter-pills');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const directRooms = roomsData.filter(r => r.type === 'direct');
+
+      const allActive = relationshipFilter === 'all';
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.onclick = () => setRelationshipFilter('all');
+      allBtn.className = allActive
+        ? "px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-indigo-700 text-white border border-indigo-700 shadow-2xs transition whitespace-nowrap"
+        : "px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition whitespace-nowrap";
+      allBtn.textContent = `すべて (${directRooms.length})`;
+      container.appendChild(allBtn);
+
+      relationshipCategories.forEach(cat => {
+        const count = directRooms.filter(r => r.categoryId === cat.id).length;
+        const active = relationshipFilter === cat.id;
+        const st = COLOR_STYLES[cat.styleIdx % COLOR_STYLES.length];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => setRelationshipFilter(active ? 'all' : cat.id);
+        btn.className = active
+          ? `px-2.5 py-1.5 rounded-full text-[11px] font-bold ${st.chipActive} border shadow-xs transition whitespace-nowrap`
+          : `px-2.5 py-1.5 rounded-full text-[11px] font-bold ${st.chipBg} border transition whitespace-nowrap`;
+        btn.textContent = `${cat.icon} ${cat.name} (${count})`;
+        container.appendChild(btn);
+      });
+
+      const unassignedCount = directRooms.filter(r => !r.categoryId).length;
+      if (unassignedCount > 0 || relationshipFilter === 'unassigned') {
+        const unActive = relationshipFilter === 'unassigned';
+        const unBtn = document.createElement('button');
+        unBtn.type = 'button';
+        unBtn.onclick = () => setRelationshipFilter(unActive ? 'all' : 'unassigned');
+        unBtn.className = unActive
+          ? "px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-slate-800 text-white border border-slate-800 transition whitespace-nowrap"
+          : "px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-300 transition whitespace-nowrap";
+        unBtn.textContent = `📁 未分類 (${unassignedCount})`;
+        container.appendChild(unBtn);
+      }
+    }
+
+    // =========================================================
+    // BATCH CATEGORIZATION FOR INDIVIDUAL (1-ON-1) CONTACTS
+    // =========================================================
+    function toggleBatchCategorizeMode(forceState) {
+      const nextState = typeof forceState === 'boolean' ? forceState : !batchCategorizeMode;
+      batchCategorizeMode = nextState;
+
+      const bar = document.getElementById('batch-categorize-bar');
+      const toggleBtn = document.getElementById('btn-toggle-batch-categorize');
+
+      if (batchCategorizeMode) {
+        if (primarySectionMode !== 'category') {
+          setPrimarySectionMode('category');
+          return;
+        }
+        bar.classList.remove('hidden');
+        toggleBtn.className = "px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-amber-600 text-white border border-amber-700 inline-flex items-center gap-1 shadow-xs transition whitespace-nowrap";
+        populateBatchCategorySelect();
+        updateBatchToolbarState();
+      } else {
+        batchSelectedRoomIds = [];
+        bar.classList.add('hidden');
+        toggleBtn.className = "px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 inline-flex items-center gap-1 shadow-2xs transition whitespace-nowrap";
+        updateBatchToolbarState();
+      }
+
+      renderRoomsList();
+    }
+
+    function populateBatchCategorySelect() {
+      const selectEl = document.getElementById('batch-target-category-select');
+      if (!selectEl) return;
+      const prevVal = selectEl.value;
+      selectEl.innerHTML = '';
+
+      relationshipCategories.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat.id;
+        opt.textContent = `${cat.icon} ${cat.name}`;
+        selectEl.appendChild(opt);
+      });
+
+      const unOpt = document.createElement('option');
+      unOpt.value = '__unassigned__';
+      unOpt.textContent = '📁 未分類';
+      selectEl.appendChild(unOpt);
+
+      if (prevVal && Array.from(selectEl.options).some(o => o.value === prevVal)) {
+        selectEl.value = prevVal;
+      }
+    }
+
+    function toggleBatchRoomSelection(roomId) {
+      if (batchSelectedRoomIds.includes(roomId)) {
+        batchSelectedRoomIds = batchSelectedRoomIds.filter(id => id !== roomId);
+      } else {
+        batchSelectedRoomIds.push(roomId);
+      }
+      updateBatchToolbarState();
+      renderRoomsList();
+    }
+
+    function getVisibleRoomsForCurrentFilter() {
+      return roomsData.filter(r => {
+        if (primarySectionMode === 'group') {
+          return r.type === 'group';
+        }
+        if (primarySectionMode === 'category') {
+          if (r.type !== 'direct') return false;
+          if (relationshipFilter === 'all') return true;
+          if (relationshipFilter === 'unassigned') return !r.categoryId;
+          return r.categoryId === relationshipFilter;
+        }
+        return true;
+      });
+    }
+
+    function toggleSelectAllVisibleDirectContacts() {
+      const visibleDirectIds = getVisibleRoomsForCurrentFilter()
+        .filter(r => r.type === 'direct')
+        .map(r => r.id);
+
+      if (visibleDirectIds.length === 0) {
+        showToast("選択できる個人項目が表示されていません");
+        return;
+      }
+
+      const allSelected = visibleDirectIds.every(id => batchSelectedRoomIds.includes(id));
+      if (allSelected) {
+        batchSelectedRoomIds = batchSelectedRoomIds.filter(id => !visibleDirectIds.includes(id));
+      } else {
+        visibleDirectIds.forEach(id => {
+          if (!batchSelectedRoomIds.includes(id)) batchSelectedRoomIds.push(id);
+        });
+      }
+
+      updateBatchToolbarState();
+      renderRoomsList();
+    }
+
+    function updateBatchToolbarState() {
+      const countEl = document.getElementById('batch-selected-count');
+      const applyBtn = document.getElementById('btn-apply-batch-category');
+      const count = batchSelectedRoomIds.length;
+      if (countEl) countEl.textContent = `${count}人選択中`;
+      if (applyBtn) applyBtn.disabled = count === 0;
+    }
+
+    function openBatchCategorizeConfirm() {
+      if (batchSelectedRoomIds.length === 0) return;
+
+      const selectEl = document.getElementById('batch-target-category-select');
+      const targetVal = selectEl ? selectEl.value : '__unassigned__';
+      const cat = targetVal === '__unassigned__' ? null : getCategoryObj(targetVal);
+      const targetLabel = cat ? `${cat.icon} ${cat.name}` : '📁 未分類';
+
+      const targetRooms = roomsData.filter(r => r.type === 'direct' && batchSelectedRoomIds.includes(r.id));
+      if (targetRooms.length === 0) return;
+
+      document.getElementById('batch-confirm-target-label').textContent = targetLabel;
+      document.getElementById('batch-confirm-count-badge').textContent = `${targetRooms.length}人`;
+
+      const namesBox = document.getElementById('batch-confirm-names-list');
+      namesBox.innerHTML = '';
+      targetRooms.forEach(r => {
+        const pill = document.createElement('span');
+        pill.className = 'bg-white border border-indigo-200 text-indigo-950 text-xs font-bold px-2.5 py-1 rounded-full';
+        pill.textContent = r.partnerName || r.name;
+        namesBox.appendChild(pill);
+      });
+
+      openModal('confirm-batch-category-modal');
+    }
+
+    function executeBatchCategorization() {
+      if (batchSelectedRoomIds.length === 0) return;
+
+      const selectEl = document.getElementById('batch-target-category-select');
+      const targetVal = selectEl ? selectEl.value : '__unassigned__';
+      const newCatId = targetVal === '__unassigned__' ? null : targetVal;
+      const cat = getCategoryObj(newCatId);
+      const targetLabel = cat ? `${cat.icon} ${cat.name}` : '📁 未分類';
+      const st = cat ? COLOR_STYLES[cat.styleIdx % COLOR_STYLES.length] : null;
+
+      let updatedCount = 0;
+      const updatedNames = [];
+
+      roomsData.forEach(r => {
+        if (r.type === 'direct' && batchSelectedRoomIds.includes(r.id)) {
+          r.categoryId = newCatId;
+          if (st) {
+            r.avatarBg = `${st.avatarBg} text-white`;
+          }
+          if (r.contactId) {
+            const contact = contactsData.find(c => c.id === r.contactId);
+            if (contact) {
+              contact.categoryId = newCatId;
+              if (st) contact.color = st.avatarBg;
+            }
+          }
+          updatedCount++;
+          updatedNames.push(r.partnerName || r.name);
+        }
+      });
+
+      closeModal('confirm-batch-category-modal');
+      batchSelectedRoomIds = [];
+      updateBatchToolbarState();
+      populateBatchCategorySelect();
+      renderCategoryFilterPills();
+      renderRoomsList();
+      renderMembers();
+
+      const summaryMsg = `✅ ${updatedCount}人（${updatedNames.join('、')}）を「${targetLabel}」に一括分類しました（トーク履歴・写真・アルバムは保持されています）。`;
+      const banner = document.getElementById('batch-result-banner');
+      const bannerText = document.getElementById('batch-result-banner-text');
+      if (banner && bannerText) {
+        bannerText.textContent = summaryMsg;
+        banner.classList.remove('hidden');
+      }
+      showToast(`✅ ${updatedCount}人を「${targetLabel}」に一括分類しました！`);
+    }
+
+    function hideBatchResultBanner() {
+      const banner = document.getElementById('batch-result-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    // =========================================================
+    // RELATIONSHIP CATEGORY MANAGER (作成・削除・相手データは消えない)
+    // =========================================================
+    function openCategoryManagerModal() {
+      document.getElementById('new-category-name-input').value = '';
+      renderCategoryIconChoices();
+      renderCategoryManagerList();
+      openModal('category-manager-modal');
+    }
+
+    function renderCategoryIconChoices() {
+      const container = document.getElementById('category-icon-choices');
+      if (!container) return;
+      container.innerHTML = '';
+      CATEGORY_ICON_PALETTE.forEach(icon => {
+        const selected = selectedNewCatIcon === icon;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          selectedNewCatIcon = icon;
+          renderCategoryIconChoices();
+        };
+        btn.className = `w-8 h-8 rounded-xl text-base flex items-center justify-center shrink-0 border-2 transition ${
+          selected ? 'border-indigo-600 bg-white shadow-xs scale-105' : 'border-transparent bg-white/70 hover:bg-white'
+        }`;
+        btn.textContent = icon;
+        container.appendChild(btn);
+      });
+    }
+
+    function addCustomCategory() {
+      const input = document.getElementById('new-category-name-input');
+      const name = input.value.trim();
+      if (!name) {
+        showToast("カテゴリ名を入力してください");
+        return;
+      }
+      if (relationshipCategories.some(c => c.name === name)) {
+        showToast("同じ名前のカテゴリがすでにあります");
+        return;
+      }
+
+      const nextStyleIdx = relationshipCategories.length % COLOR_STYLES.length;
+      const newCat = {
+        id: `cat-${Date.now()}`,
+        name,
+        icon: selectedNewCatIcon,
+        styleIdx: nextStyleIdx
+      };
+      relationshipCategories.push(newCat);
+      input.value = '';
+
+      populateBatchCategorySelect();
+      renderCategoryManagerList();
+      renderCategoryFilterPills();
+      renderRoomsList();
+      renderMembers();
+      showToast(`「${newCat.icon} ${newCat.name}」カテゴリを追加しました！`);
+    }
+
+    function promptDeleteCategory(catId) {
+      const target = relationshipCategories.find(c => c.id === catId);
+      if (!target) return;
+
+      pendingDeleteCategoryId = catId;
+      const assignedContacts = contactsData.filter(c => c.categoryId === catId);
+
+      document.getElementById('delete-cat-target-label').textContent =
+        `削除するカテゴリ：${target.icon} ${target.name}`;
+
+      if (assignedContacts.length > 0) {
+        const namesPreview = assignedContacts.map(c => c.name).join('、');
+        document.getElementById('delete-cat-members-note').textContent =
+          `「${namesPreview}」（${assignedContacts.length}人）の相手データ・トーク履歴・写真・アルバムは消えず、自動で「📁 未分類」へ移動してそのまま残ります。`;
+      } else {
+        document.getElementById('delete-cat-members-note').textContent =
+          `このカテゴリに紐づく相手はありません。他の相手データや履歴も一切削除されません。`;
+      }
+
+      openModal('confirm-delete-category-modal');
+    }
+
+    function executeConfirmedCategoryDelete() {
+      if (!pendingDeleteCategoryId) return;
+      const catId = pendingDeleteCategoryId;
+      pendingDeleteCategoryId = null;
+
+      const target = relationshipCategories.find(c => c.id === catId);
+      if (!target) {
+        closeModal('confirm-delete-category-modal');
+        return;
+      }
+
+      let movedCount = 0;
+      contactsData.forEach(c => {
+        if (c.categoryId === catId) {
+          c.categoryId = null;
+          movedCount++;
+        }
+      });
+      roomsData.forEach(r => {
+        if (r.type === 'direct' && r.categoryId === catId) {
+          r.categoryId = null;
+        }
+      });
+
+      relationshipCategories = relationshipCategories.filter(c => c.id !== catId);
+
+      if (relationshipFilter === catId) {
+        relationshipFilter = 'all';
+        updatePrimarySectionHeading();
+      }
+
+      closeModal('confirm-delete-category-modal');
+      populateBatchCategorySelect();
+      renderCategoryManagerList();
+      renderCategoryFilterPills();
+      renderRoomsList();
+      renderMembers();
+
+      if (movedCount > 0) {
+        showToast(`「${target.name}」ラベルを削除しました（${movedCount}人は📁未分類に残っています）`);
+      } else {
+        showToast(`「${target.name}」カテゴリを削除しました（相手は消えていません）`);
+      }
+    }
+
+    function renderCategoryManagerList() {
+      const listEl = document.getElementById('category-manager-list');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      if (relationshipCategories.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-600">
+            カテゴリラベルがありません。上のフォームから新しいカテゴリを作成できます。
+          </div>
+        `;
+        return;
+      }
+
+      relationshipCategories.forEach(cat => {
+        const count = contactsData.filter(c => c.categoryId === cat.id).length;
+        const st = COLOR_STYLES[cat.styleIdx % COLOR_STYLES.length];
+
+        const row = document.createElement('div');
+        row.className = 'bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 shadow-2xs';
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="${st.badgeBg} border text-xs font-bold px-2.5 py-1 rounded-xl shrink-0">
+              ${escapeHtml(cat.icon)} ${escapeHtml(cat.name)}
+            </span>
+            <span class="text-[11px] text-slate-600 font-bold truncate">${count}人</span>
+          </div>
+
+          <button
+            type="button"
+            onclick="promptDeleteCategory('${cat.id}')"
+            class="bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-700 border border-rose-200 text-[11px] font-bold px-2.5 py-2 rounded-xl shrink-0 transition inline-flex items-center gap-1 whitespace-nowrap"
+          >
+            <i class="fa-solid fa-tag"></i>
+            <span>カテゴリを削除（相手は消えません）</span>
+          </button>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    function openChangeContactCategoryModal() {
+      const room = roomsData.find(r => r.id === activeRoomId);
+      if (!room || room.type !== 'direct') return;
+
+      const contact = contactsData.find(c => c.id === room.contactId);
+      const currentCatId = contact ? contact.categoryId : room.categoryId;
+
+      document.getElementById('change-cat-modal-title').textContent = `${room.partnerName || room.name} のカテゴリ変更`;
+      const listEl = document.getElementById('change-cat-options-list');
+      listEl.innerHTML = '';
+
+      relationshipCategories.forEach(cat => {
+        const isCurrent = currentCatId === cat.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => assignContactCategory(room.contactId, room.id, cat.id);
+        btn.className = `w-full text-left p-3.5 rounded-2xl border-2 flex items-center justify-between transition ${
+          isCurrent ? 'border-indigo-600 bg-indigo-50/70' : 'border-slate-200 bg-white hover:bg-slate-50'
+        }`;
+        btn.innerHTML = `
+          <span class="text-sm font-bold text-slate-900">${escapeHtml(cat.icon)} ${escapeHtml(cat.name)}</span>
+          ${isCurrent ? '<span class="text-xs font-bold text-indigo-700">✅ 現在のカテゴリ</span>' : '<span class="text-xs text-slate-400">選択する</span>'}
+        `;
+        listEl.appendChild(btn);
+      });
+
+      const unassignedBtn = document.createElement('button');
+      unassignedBtn.type = 'button';
+      unassignedBtn.onclick = () => assignContactCategory(room.contactId, room.id, null);
+      unassignedBtn.className = `w-full text-left p-3.5 rounded-2xl border-2 flex items-center justify-between transition ${
+        !currentCatId ? 'border-indigo-600 bg-indigo-50/70' : 'border-slate-200 bg-white hover:bg-slate-50'
+      }`;
+      unassignedBtn.innerHTML = `
+        <span class="text-sm font-bold text-slate-700">📁 未分類にする</span>
+        ${!currentCatId ? '<span class="text-xs font-bold text-indigo-700">✅ 選択中</span>' : ''}
+      `;
+      listEl.appendChild(unassignedBtn);
+
+      openModal('change-contact-cat-modal');
+    }
+
+    function assignContactCategory(contactId, roomId, newCatId) {
+      const contact = contactsData.find(c => c.id === contactId);
+      const room = roomsData.find(r => r.id === roomId);
+      const cat = getCategoryObj(newCatId);
+
+      if (contact) {
+        contact.categoryId = newCatId;
+        if (cat) {
+          const st = COLOR_STYLES[cat.styleIdx % COLOR_STYLES.length];
+          contact.color = st.avatarBg;
+        }
+      }
+      if (room) {
+        room.categoryId = newCatId;
+        if (cat) {
+          const st = COLOR_STYLES[cat.styleIdx % COLOR_STYLES.length];
+          room.avatarBg = `${st.avatarBg} text-white`;
+        }
+      }
+
+      const relTextEl = document.getElementById('room-detail-rel-text');
+      if (relTextEl) {
+        relTextEl.textContent = cat ? `${cat.icon} ${cat.name}` : '📁 未分類';
+      }
+
+      closeModal('change-contact-cat-modal');
+      renderCategoryFilterPills();
+      renderRoomsList();
+      renderMembers();
+      showToast(cat ? `カテゴリを「${cat.icon} ${cat.name}」に変更しました` : "📁 未分類に変更しました");
+    }
+
+    // =========================================================
+    // AUTHENTICATION (初回OTP登録 & 2回目以降生体認証)
+    // =========================================================
+    function switchAuthDemoMode(mode) {
+      const tabFirst = document.getElementById('auth-mode-tab-first');
+      const tabRet = document.getElementById('auth-mode-tab-returning');
+      const cardFirst = document.getElementById('auth-first-time-card');
+      const cardRet = document.getElementById('auth-returning-card');
+
+      if (mode === 'first') {
+        tabFirst.className = "flex-1 py-2.5 px-2 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 shadow-xs transition";
+        tabRet.className = "flex-1 py-2.5 px-2 rounded-xl text-xs font-bold text-slate-200 hover:text-white transition";
+        cardFirst.classList.remove('hidden');
+        cardRet.classList.add('hidden');
+        resetOtpStep1();
+      } else {
+        tabRet.className = "flex-1 py-2.5 px-2 rounded-xl text-xs font-bold bg-emerald-400 text-slate-950 shadow-xs transition";
+        tabFirst.className = "flex-1 py-2.5 px-2 rounded-xl text-xs font-bold text-slate-200 hover:text-white transition";
+        cardRet.classList.remove('hidden');
+        cardFirst.classList.add('hidden');
+        const typedName = document.getElementById('input-first-username').value.trim();
+        if (typedName) currentUser = typedName;
+        document.getElementById('returning-user-name').textContent = currentUser;
+      }
+    }
+
+    function setOtpStepIndicator(step) {
+      for (let i = 1; i <= 3; i++) {
+        const pill = document.getElementById(`otp-step-pill-${i}`);
+        if (!pill) continue;
+        if (i === step) {
+          pill.className = "text-indigo-700 bg-indigo-100 px-2.5 py-1 rounded-full";
+        } else if (i < step) {
+          pill.className = "text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full";
+        } else {
+          pill.className = "text-slate-400 px-2 py-1 rounded-full";
+        }
+      }
+    }
+
+    function resetOtpStep1() {
+      document.getElementById('otp-step-1').classList.remove('hidden');
+      document.getElementById('otp-step-2').classList.add('hidden');
+      document.getElementById('otp-step-3').classList.add('hidden');
+      document.getElementById('otp-error-msg').classList.add('hidden');
+      setOtpStepIndicator(1);
+    }
+
+    function sendOneTimeCode() {
+      const email = document.getElementById('input-invite-email').value.trim();
+      const name = document.getElementById('input-first-username').value.trim() || "山縣 数弘";
+      if (!email || !email.includes('@')) {
+        showToast("有効なメールアドレスを入力してください");
+        return;
+      }
+      currentUser = name;
+      document.getElementById('otp-sent-email-label').textContent = email;
+      document.getElementById('input-otp-code').value = "";
+      document.getElementById('otp-error-msg').classList.add('hidden');
+
+      document.getElementById('otp-step-1').classList.add('hidden');
+      document.getElementById('otp-step-2').classList.remove('hidden');
+      setOtpStepIndicator(2);
+      showToast("6桁のワンタイムコードを送信しました！");
+    }
+
+    function autoFillDemoOtp() {
+      document.getElementById('input-otp-code').value = "482910";
+      document.getElementById('otp-error-msg').classList.add('hidden');
+    }
+
+    function verifyOneTimeCode() {
+      const code = document.getElementById('input-otp-code').value.trim();
+      const errEl = document.getElementById('otp-error-msg');
+      if (code.length !== 6 || !/^\d{6}$/.test(code)) {
+        errEl.textContent = "6桁の数字を入力してください（デモ用は 482910）。";
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      document.getElementById('otp-step-2').classList.add('hidden');
+      document.getElementById('otp-step-3').classList.remove('hidden');
+      setOtpStepIndicator(3);
+      showToast("ワンタイムコードを確認しました！");
+    }
+
+    function registerDeviceBiometric() {
+      runBiometricScanAnimation(
+        "生体認証（パスキー）を登録中...",
+        "スマホの顔認証または指紋センサーで端末を登録します",
+        () => {
+          isBiometricRegistered = true;
+          enterApp(currentUser, true);
+          showToast("✅ 生体認証を登録して入室しました！");
+        }
+      );
+    }
+
+    function skipBiometricAndEnter() {
+      isBiometricRegistered = false;
+      enterApp(currentUser, false);
+      showToast(`ようこそ、${currentUser}さん！`);
+    }
+
+    function triggerBiometricLogin() {
+      runBiometricScanAnimation(
+        "顔・指紋認証を確認中...",
+        "パスキーで本人確認を行っています",
+        () => {
+          isBiometricRegistered = true;
+          enterApp(currentUser, true);
+          showToast("✅ 生体認証で入室しました！");
+        }
+      );
+    }
+
+    function runBiometricScanAnimation(title, desc, onSuccess) {
+      const overlay = document.getElementById('biometric-scan-overlay');
+      document.getElementById('bio-scan-title').textContent = title;
+      document.getElementById('bio-scan-desc').textContent = desc;
+      overlay.classList.remove('hidden');
+
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        if (typeof onSuccess === 'function') onSuccess();
+      }, 950);
+    }
+
+    function enterApp(name, hasBiometric) {
+      currentUser = name || "山縣 数弘";
+      document.getElementById('display-current-user').textContent = currentUser;
+      const badge = document.getElementById('header-passkey-badge');
+      if (badge) {
+        badge.textContent = hasBiometric ? "生体認証済" : "OTP認証済";
+      }
+
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+
+      populateBatchCategorySelect();
+      setPrimarySectionMode('all');
+      renderSchedulesAndPolls();
+      renderMembers();
+      renderSamplePhotosGrid();
+    }
+
+    function logoutToAuthScreen() {
+      exitRoom();
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      switchAuthDemoMode('returning');
+      showToast("画面をロックしました（次回は生体認証のみで入室できます）");
+    }
+
+    function switchMainTab(tabKey) {
+      const tabs = ['rooms', 'schedule', 'members'];
+      const titles = {
+        rooms: primarySectionMode === 'group' ? 'グループ' : (primarySectionMode === 'category' ? 'カテゴリ' : 'すべて'),
+        schedule: '日程・投票',
+        members: 'メンバー・通話'
+      };
+      document.getElementById('main-header-title').textContent = titles[tabKey];
+
+      tabs.forEach(k => {
+        const sec = document.getElementById(`tab-${k}`);
+        const nav = document.getElementById(`nav-${k}`);
+        if (k === tabKey) {
+          sec.classList.remove('hidden');
+          nav.classList.remove('text-slate-600', 'hover:text-slate-900', 'font-medium');
+          nav.classList.add('text-indigo-700', 'bg-indigo-50', 'font-bold');
+        } else {
+          sec.classList.add('hidden');
+          nav.classList.remove('text-indigo-700', 'bg-indigo-50', 'font-bold');
+          nav.classList.add('text-slate-600', 'hover:text-slate-900', 'font-medium');
+        }
+      });
+    }
+
+    // =========================================================
+    // ROOM LIST RENDERING (WITH BATCH SELECT CHECKBOXES)
+    // =========================================================
+    function renderRoomsList() {
+      const container = document.getElementById('room-list-container');
+      const countEl = document.getElementById('list-section-count');
+      if (!container) return;
+      container.innerHTML = '';
+
+      let totalUnread = 0;
+      roomsData.forEach(r => totalUnread += (r.unread || 0));
+
+      const navBadge = document.getElementById('nav-rooms-badge');
+      if (navBadge) {
+        if (totalUnread > 0) {
+          navBadge.textContent = String(totalUnread);
+          navBadge.classList.remove('hidden');
+        } else {
+          navBadge.classList.add('hidden');
+        }
+      }
+
+      const filtered = getVisibleRoomsForCurrentFilter();
+      if (countEl) {
+        countEl.textContent = `${filtered.length}件`;
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs text-slate-600">
+            <p class="font-bold text-slate-800 text-sm mb-1">該当する項目がありません</p>
+            <p>「＋ 新規・追加」からグループや個人を追加できます。</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(room => {
+        const lastMsg = room.messages[room.messages.length - 1];
+        const previewText = lastMsg
+          ? (lastMsg.photoUrl ? `📷 [写真] ${lastMsg.text || lastMsg.photoCaption}` : lastMsg.text)
+          : "メッセージはまだありません";
+
+        const memberTotal = room.type === 'group' ? (room.memberIds ? room.memberIds.length + 1 : 6) : 2;
+        const badgeHtml = room.type === 'group'
+          ? `<span class="bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px] font-bold px-2 py-0.5 rounded-md shrink-0">グループ ${memberTotal}人</span>`
+          : getCategoryBadgeHtml(room.categoryId, "shrink-0");
+
+        const unreadBadge = room.unread > 0
+          ? `<span class="bg-rose-600 text-white text-xs font-bold min-w-[22px] h-5.5 px-1.5 rounded-full flex items-center justify-center shrink-0">${room.unread}</span>`
+          : '';
+
+        const isDirect = room.type === 'direct';
+        const isChecked = isDirect && batchSelectedRoomIds.includes(room.id);
+
+        const rowWrapper = document.createElement('div');
+        rowWrapper.className = `w-full rounded-2xl border-2 transition shadow-xs flex items-center gap-2.5 p-3 ${
+          batchCategorizeMode && isDirect && isChecked
+            ? 'bg-amber-50/70 border-amber-500'
+            : 'bg-white border-slate-200/90 hover:bg-slate-50'
+        }`;
+
+        let checkboxHtml = '';
+        if (batchCategorizeMode) {
+          if (isDirect) {
+            checkboxHtml = `
+              <label class="pl-0.5 pr-1 py-1 cursor-pointer shrink-0 flex items-center" onclick="event.stopPropagation()">
+                <input
+                  type="checkbox"
+                  ${isChecked ? 'checked' : ''}
+                  onchange="toggleBatchRoomSelection('${room.id}')"
+                  class="w-5 h-5 rounded accent-indigo-700 cursor-pointer"
+                />
+              </label>
+            `;
+          } else {
+            checkboxHtml = `<div class="w-6 shrink-0" aria-hidden="true"></div>`;
+          }
+        }
+
+        const clickArea = document.createElement('button');
+        clickArea.type = 'button';
+        clickArea.onclick = () => {
+          if (batchCategorizeMode && isDirect) {
+            toggleBatchRoomSelection(room.id);
+          } else {
+            openRoom(room.id);
+          }
+        };
+        clickArea.className = 'flex-1 min-w-0 text-left flex items-center gap-3 active:scale-[0.99] transition';
+        clickArea.innerHTML = `
+          <div class="w-12 h-12 rounded-2xl ${room.avatarBg} font-bold text-xl flex items-center justify-center shrink-0 shadow-xs">
+            ${escapeHtml(room.avatar)}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-1 mb-0.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-bold text-slate-900 text-[15px] truncate">${escapeHtml(room.name)}</span>
+                ${badgeHtml}
+              </div>
+              <span class="text-[11px] text-slate-500 shrink-0">${escapeHtml(room.lastTime)}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 mt-1">
+              <p class="text-xs text-slate-600 truncate">${escapeHtml(previewText)}</p>
+              ${unreadBadge}
+            </div>
+          </div>
+        `;
+
+        if (checkboxHtml) {
+          const cbContainer = document.createElement('div');
+          cbContainer.innerHTML = checkboxHtml;
+          rowWrapper.appendChild(cbContainer.firstElementChild);
+        }
+        rowWrapper.appendChild(clickArea);
+        container.appendChild(rowWrapper);
+      });
+    }
+
+    function openOrCreateDirectRoom(contactId) {
+      const contact = contactsData.find(c => c.id === contactId);
+      if (!contact) return;
+
+      let existing = roomsData.find(r => r.type === 'direct' && r.contactId === contactId);
+      if (!existing) {
+        existing = {
+          id: `room-direct-${contact.id}`,
+          type: "direct",
+          contactId: contact.id,
+          categoryId: contact.categoryId || null,
+          name: contact.name,
+          partnerName: contact.name,
+          partnerSub: contact.sub,
+          avatar: contact.avatar,
+          avatarBg: `${contact.color} text-white`,
+          unread: 0,
+          lastTime: "新規",
+          messages: [],
+          albums: []
+        };
+        roomsData.unshift(existing);
+      }
+      openRoom(existing.id);
+    }
+
+    function openRoom(roomId) {
+      const room = roomsData.find(r => r.id === roomId);
+      if (!room) return;
+      activeRoomId = roomId;
+      room.unread = 0;
+      selectedRosterIds = [];
+      renderRoomsList();
+
+      document.getElementById('room-detail-title').textContent = room.name;
+      const relBtn = document.getElementById('room-detail-rel-btn');
+      const relText = document.getElementById('room-detail-rel-text');
+      const callBtn = document.getElementById('room-call-btn');
+      const rosterSubTab = document.getElementById('subtab-roster');
+      const schedSubTab = document.getElementById('subtab-room-schedule');
+      const albumsSubTab = document.getElementById('subtab-albums');
+
+      if (room.type === 'direct') {
+        const cat = getCategoryObj(room.categoryId);
+        relText.textContent = cat ? `${cat.icon} ${cat.name}` : '📁 未分類';
+        relBtn.classList.remove('hidden');
+        document.getElementById('room-detail-sub').textContent = room.partnerSub || '個人1対1連絡';
+        callBtn.innerHTML = `<span>📞 通話</span>`;
+        albumsSubTab.textContent = "📷 アルバム";
+        rosterSubTab.classList.add('hidden');
+        schedSubTab.classList.add('hidden');
+      } else {
+        relBtn.classList.add('hidden');
+        const memberTotal = room.memberIds ? room.memberIds.length + 1 : 6;
+        document.getElementById('room-detail-sub').textContent = `メンバー ${memberTotal}人`;
+        callBtn.innerHTML = `<span>📞 通話</span>`;
+        albumsSubTab.textContent = "📷 アルバム";
+        rosterSubTab.classList.remove('hidden');
+        schedSubTab.classList.remove('hidden');
+      }
+
+      document.getElementById('home-views').classList.add('hidden');
+      document.getElementById('room-detail-view').classList.remove('hidden');
+      switchRoomSubTab('messages');
+    }
+
+    function exitRoom() {
+      activeRoomId = null;
+      activeAlbumId = null;
+      selectedRosterIds = [];
+      const roomView = document.getElementById('room-detail-view');
+      const homeView = document.getElementById('home-views');
+      if (roomView) roomView.classList.add('hidden');
+      if (homeView) homeView.classList.remove('hidden');
+      updatePrimarySectionHeading();
+      renderCategoryFilterPills();
+      renderRoomsList();
+    }
+
+    function switchRoomSubTab(subKey) {
+      const map = {
+        messages: { btn: 'subtab-messages', view: 'room-subview-messages' },
+        albums: { btn: 'subtab-albums', view: 'room-subview-albums' },
+        'room-schedule': { btn: 'subtab-room-schedule', view: 'room-subview-schedule' },
+        roster: { btn: 'subtab-roster', view: 'room-subview-roster' }
+      };
+
+      Object.keys(map).forEach(k => {
+        const btn = document.getElementById(map[k].btn);
+        const view = document.getElementById(map[k].view);
+        if (!btn || !view) return;
+        if (k === subKey) {
+          btn.className = "flex-1 min-w-[78px] py-2 px-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 transition whitespace-nowrap";
+          view.classList.remove('hidden');
+        } else {
+          btn.className = "flex-1 min-w-[78px] py-2 px-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 border border-transparent transition whitespace-nowrap";
+          view.classList.add('hidden');
+        }
+      });
+
+      if (subKey === 'messages') renderRoomMessages();
+      if (subKey === 'roster') renderGroupRoster();
+      if (subKey === 'room-schedule') renderRoomInlineSchedules();
+      if (subKey === 'albums') {
+        closeAlbumDetail();
+        renderRoomAlbums();
+      }
+    }
+
+    function callFromActiveRoom() {
+      const room = roomsData.find(r => r.id === activeRoomId);
+      if (!room) return;
+      if (room.type === 'direct') {
+        const cat = getCategoryObj(room.categoryId);
+        openCallScreen({
+          name: room.partnerName || room.name,
+          sub: `${cat ? cat.name : '個人'}・1対1通話`,
+          avatar: room.avatar
+        }, false);
+      } else {
+        openCallScreen({
+          name: "佐藤 健一",
+          sub: `${room.name} メンバー・1対1通話`,
+          avatar: "佐"
+        }, false);
+      }
+    }
+
+    // =========================================================
+    // GROUP ROSTER (👥 グループ名簿)
+    // =========================================================
+    function renderGroupRoster() {
+      const room = roomsData.find(r => r.id === activeRoomId);
+      const container = document.getElementById('group-roster-list');
+      if (!room || !container) return;
+
+      container.innerHTML = '';
+      const ids = room.memberIds || [];
+      const members = contactsData.filter(c => ids.includes(c.id));
+
+      updateRosterSelectionHeader();
+
+      const myCard = document.createElement('div');
+      myCard.className = 'bg-indigo-50/70 p-3.5 rounded-2xl border border-indigo-200 flex items-center justify-between gap-2.5';
+      myCard.innerHTML = `
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-full bg-indigo-700 text-white font-bold text-base flex items-center justify-center shrink-0">
+            ${escapeHtml(currentUser.charAt(0))}
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-slate-900 text-[15px]">${escapeHtml(currentUser)}（あなた）</span>
+              <span class="bg-indigo-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">参加中</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-0.5">このグループのメンバーです</p>
+          </div>
+        </div>
+      `;
+      container.appendChild(myCard);
+
+      members.forEach(m => {
+        const isChecked = selectedRosterIds.includes(m.id);
+        const roleBadge = m.role === '幹事'
+          ? `<span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold px-2 py-0.5 rounded-md">幹事</span>`
+          : `<span class="bg-slate-100 text-slate-700 text-[11px] font-bold px-2 py-0.5 rounded-md">メンバー</span>`;
+
+        const catBadge = getCategoryBadgeHtml(m.categoryId);
+
+        const card = document.createElement('div');
+        card.className = `bg-white p-3.5 rounded-2xl border-2 transition shadow-xs ${isChecked ? 'border-indigo-600 bg-indigo-50/20' : 'border-slate-200/90'}`;
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3">
+            <label class="pt-1 cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                ${isChecked ? 'checked' : ''}
+                onchange="toggleRosterMemberCheck('${m.id}')"
+                class="w-5 h-5 rounded accent-indigo-700 cursor-pointer"
+              />
+            </label>
+
+            <div class="w-11 h-11 rounded-full ${m.color} text-white font-bold text-base flex items-center justify-center shrink-0">
+              ${escapeHtml(m.avatar)}
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-slate-900 text-[15px]">${escapeHtml(m.name)}</span>
+                ${roleBadge}
+                ${catBadge}
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(m.sub)}</p>
+              <p class="text-xs text-slate-700 mt-1 leading-relaxed">💬 ${escapeHtml(m.note)}</p>
+
+              <div class="flex items-center gap-2 mt-2.5 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onclick="openOrCreateDirectRoom('${m.id}')"
+                  class="flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs py-2 px-2.5 rounded-xl flex items-center justify-center gap-1 transition"
+                >
+                  <span>1対1トーク</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="openCallScreen({ name: '${escapeHtml(m.name)}', sub: '${escapeHtml(m.sub)}', avatar: '${escapeHtml(m.avatar)}' }, false)"
+                  class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 px-2.5 rounded-xl flex items-center justify-center gap-1 shadow-xs transition"
+                >
+                  <span>📞 通話</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function toggleRosterMemberCheck(contactId) {
+      if (selectedRosterIds.includes(contactId)) {
+        selectedRosterIds = selectedRosterIds.filter(id => id !== contactId);
+      } else {
+        selectedRosterIds.push(contactId);
+      }
+      renderGroupRoster();
+    }
+
+    function toggleAllRosterSelection() {
+      const room = roomsData.find(r => r.id === activeRoomId);
+      if (!room) return;
+      const allIds = room.memberIds || [];
+      selectedRosterIds = selectedRosterIds.length === allIds.length ? [] : [...allIds];
+      renderGroupRoster();
+    }
+
+    function updateRosterSelectionHeader() {
+      const count = selectedRosterIds.length;
+      const labelEl = document.getElementById('roster-selected-label');
+      const sendBtn = document.getElementById('btn-roster-send-selected');
+      if (labelEl) labelEl.textContent = `${count}人選択中`;
+      if (sendBtn) {
+        sendBtn.textContent = count > 0 ? `選択した${count}人に一斉送信` : "選択した人に一斉送信";
+        sendBtn.disabled = count === 0;
+      }
+    }
+
+    function sendFromRosterSelection() {
+      if (selectedRosterIds.length === 0) return;
+      openSelectiveSendModal([...selectedRosterIds]);
+    }
+
+    // =========================================================
+    // SELECTIVE BULK MESSAGING (CC / BCC STYLE + CONFIRMATION)
+    // =========================================================
+    function openSelectiveSendModal(preselectedIds) {
+      selectiveRecipientIds = Array.isArray(preselectedIds) ? [...preselectedIds] : [];
+      selectiveFilter = "all";
+      selectiveDeliveryMode = "individual";
+      selectivePhotoDataUrl = null;
+
+      const radios = document.getElementsByName('selective-delivery-mode');
+      radios.forEach(r => { r.checked = (r.value === 'individual'); });
+      onSelectiveModeChange('individual');
+
+      document.getElementById('selective-newgroup-name').value = '';
+      document.getElementById('selective-message-text').value = '';
+      updateSelectivePhotoUI();
+      renderSelectiveFilterChips();
+      renderSelectiveRecipientList();
+      openModal('selective-send-modal');
+    }
+
+    function onSelectiveModeChange(mode) {
+      selectiveDeliveryMode = mode;
+      const cardInd = document.getElementById('mode-card-individual');
+      const cardGrp = document.getElementById('mode-card-newgroup');
+      const grpNameWrap = document.getElementById('selective-newgroup-name-wrap');
+
+      if (mode === 'individual') {
+        cardInd.className = "flex items-start gap-2.5 p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50/60 cursor-pointer transition";
+        cardGrp.className = "flex items-start gap-2.5 p-3 rounded-2xl border-2 border-slate-200 bg-white cursor-pointer transition";
+        grpNameWrap.classList.add('hidden');
+      } else {
+        cardGrp.className = "flex items-start gap-2.5 p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50/60 cursor-pointer transition";
+        cardInd.className = "flex items-start gap-2.5 p-3 rounded-2xl border-2 border-slate-200 bg-white cursor-pointer transition";
+        grpNameWrap.classList.remove('hidden');
+      }
+    }
+
+    function renderSelectiveFilterChips() {
+      const container = document.getElementById('selective-filter-chips');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const addChip = (key, label, baseClass) => {
+        const active = selectiveFilter === key;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          selectiveFilter = key;
+          renderSelectiveFilterChips();
+          renderSelectiveRecipientList();
+        };
+        btn.className = `text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0 transition whitespace-nowrap ${
+          active ? 'bg-indigo-700 text-white shadow-2xs' : baseClass
+        }`;
+        btn.textContent = label;
+        container.appendChild(btn);
+      };
+
+      addChip('all', 'すべて', 'bg-slate-100 text-slate-800');
+      relationshipCategories.forEach(cat => {
+        const st = COLOR_STYLES[cat.styleIdx % COLOR_STYLES.length];
+        addChip(`cat:${cat.id}`, `${cat.icon} ${cat.name}`, st.badgeBg);
+      });
+      addChip('cat:unassigned', '📁 未分類', 'bg-slate-100 text-slate-700 border border-slate-300');
+      addChip('grp:room-alumni-53', '53回生連絡網', 'bg-slate-100 text-slate-800');
+    }
+
+    function getFilteredSelectiveContacts() {
+      if (selectiveFilter === 'all') return contactsData;
+      if (selectiveFilter === 'cat:unassigned') return contactsData.filter(c => !c.categoryId);
+      if (selectiveFilter.startsWith('cat:')) {
+        const catId = selectiveFilter.replace('cat:', '');
+        return contactsData.filter(c => c.categoryId === catId);
+      }
+      if (selectiveFilter.startsWith('grp:')) {
+        const grpId = selectiveFilter.replace('grp:', '');
+        return contactsData.filter(c => c.groups.includes(grpId));
+      }
+      return contactsData;
+    }
+
+    function renderSelectiveRecipientList() {
+      const listEl = document.getElementById('selective-recipient-list');
+      const countEl = document.getElementById('selective-count-label');
+      if (!listEl || !countEl) return;
+
+      countEl.textContent = `${selectiveRecipientIds.length}人選択中`;
+      listEl.innerHTML = '';
+
+      getFilteredSelectiveContacts().forEach(c => {
+        const checked = selectiveRecipientIds.includes(c.id);
+        const row = document.createElement('label');
+        row.className = `flex items-center justify-between gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${
+          checked ? 'bg-indigo-50 border-indigo-400' : 'bg-white border-slate-200 hover:bg-slate-50'
+        }`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <input
+              type="checkbox"
+              ${checked ? 'checked' : ''}
+              onchange="toggleSelectiveRecipient('${c.id}')"
+              class="w-5 h-5 rounded accent-indigo-700 shrink-0"
+            />
+            <div class="w-8 h-8 rounded-full ${c.color} text-white font-bold text-xs flex items-center justify-center shrink-0">
+              ${escapeHtml(c.avatar)}
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(c.name)}</p>
+              <p class="text-[11px] text-slate-500 truncate">${escapeHtml(c.sub)}</p>
+            </div>
+          </div>
+          ${getCategoryBadgeHtml(c.categoryId, "shrink-0")}
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    function toggleSelectiveRecipient(contactId) {
+      if (selectiveRecipientIds.includes(contactId)) {
+        selectiveRecipientIds = selectiveRecipientIds.filter(id => id !== contactId);
+      } else {
+        selectiveRecipientIds.push(contactId);
+      }
+      renderSelectiveRecipientList();
+    }
+
+    function toggleAllSelectiveRecipients() {
+      const visibleIds = getFilteredSelectiveContacts().map(c => c.id);
+      const allVisibleChecked = visibleIds.every(id => selectiveRecipientIds.includes(id));
+      if (allVisibleChecked) {
+        selectiveRecipientIds = selectiveRecipientIds.filter(id => !visibleIds.includes(id));
+      } else {
+        visibleIds.forEach(id => {
+          if (!selectiveRecipientIds.includes(id)) selectiveRecipientIds.push(id);
+        });
+      }
+      renderSelectiveRecipientList();
+    }
+
+    function toggleSelectiveSamplePhoto() {
+      selectivePhotoDataUrl = selectivePhotoDataUrl ? null : SAMPLE_PHOTOS[1].svgDataUri;
+      updateSelectivePhotoUI();
+    }
+
+    function updateSelectivePhotoUI() {
+      const label = document.getElementById('label-selective-photo');
+      const status = document.getElementById('selective-photo-status');
+      if (selectivePhotoDataUrl) {
+        label.textContent = "添付写真を取り消す";
+        status.classList.remove('hidden');
+      } else {
+        label.textContent = "サンプル写真を添付する";
+        status.classList.add('hidden');
+      }
+    }
+
+    function openPreSendConfirmation() {
+      const msgText = document.getElementById('selective-message-text').value.trim();
+
+      if (selectiveRecipientIds.length === 0) {
+        showToast("送信する相手を1人以上選択してください");
+        return;
+      }
+      if (!msgText && !selectivePhotoDataUrl) {
+        showToast("送信するメッセージを入力してください");
+        return;
+      }
+
+      const selectedContacts = contactsData.filter(c => selectiveRecipientIds.includes(c.id));
+
+      const modeEl = document.getElementById('confirm-delivery-mode');
+      const grpTitleEl = document.getElementById('confirm-group-title-preview');
+      if (selectiveDeliveryMode === 'individual') {
+        modeEl.textContent = "各自へ1対1個別送信 (BCC風・他の受信者には非表示)";
+        grpTitleEl.classList.add('hidden');
+      } else {
+        const customGrpName = document.getElementById('selective-newgroup-name').value.trim() ||
+          `限定グループ（${selectedContacts.map(c => c.name.split(/[\s　（]+/)[0]).slice(0, 3).join('・')}ほか）`;
+        modeEl.textContent = "選んだ人だけの限定グループを作成して送信 (CC風)";
+        grpTitleEl.textContent = `作成グループ名：${customGrpName}`;
+        grpTitleEl.classList.remove('hidden');
+      }
+
+      document.getElementById('confirm-recipient-count').textContent = `${selectedContacts.length}人`;
+      const badgesContainer = document.getElementById('confirm-recipient-badges');
+      badgesContainer.innerHTML = '';
+      selectedContacts.forEach(c => {
+        const badge = document.createElement('span');
+        badge.className = 'inline-flex items-center gap-1 bg-white border border-indigo-200 text-indigo-900 text-xs font-bold px-2.5 py-1 rounded-full shadow-2xs';
+        badge.innerHTML = `<span class="w-4 h-4 rounded-full ${c.color} text-white text-[10px] flex items-center justify-center">${escapeHtml(c.avatar)}</span>${escapeHtml(c.name)}`;
+        badgesContainer.appendChild(badge);
+      });
+
+      document.getElementById('confirm-message-body').textContent = msgText || "（写真のみ送信）";
+      const photoBox = document.getElementById('confirm-photo-preview-box');
+      const photoImg = document.getElementById('confirm-photo-img');
+      if (selectivePhotoDataUrl) {
+        photoImg.src = selectivePhotoDataUrl;
+        photoBox.classList.remove('hidden');
+      } else {
+        photoBox.classList.add('hidden');
+      }
+
+      openModal('confirm-send-modal');
+    }
+
+    function executeSelectiveSend() {
+      const msgText = document.getElementById('selective-message-text').value.trim();
+      const selectedContacts = contactsData.filter(c => selectiveRecipientIds.includes(c.id));
+      if (selectedContacts.length === 0) return;
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      if (selectiveDeliveryMode === 'individual') {
+        selectedContacts.forEach(contact => {
+          let directRoom = roomsData.find(r => r.type === 'direct' && r.contactId === contact.id);
+          if (!directRoom) {
+            directRoom = {
+              id: `room-direct-${contact.id}`,
+              type: "direct",
+              contactId: contact.id,
+              categoryId: contact.categoryId || null,
+              name: contact.name,
+              partnerName: contact.name,
+              partnerSub: contact.sub,
+              avatar: contact.avatar,
+              avatarBg: `${contact.color} text-white`,
+              unread: 0,
+              lastTime: timeStr,
+              messages: [],
+              albums: []
+            };
+            roomsData.unshift(directRoom);
+          }
+
+          directRoom.messages.push({
+            id: Date.now() + Math.floor(Math.random() * 1000),
+            sender: currentUser,
+            avatar: currentUser.charAt(0),
+            color: "bg-indigo-700",
+            time: timeStr,
+            text: msgText,
+            photoUrl: selectivePhotoDataUrl,
+            photoCaption: selectivePhotoDataUrl ? "個別一斉送信の添付写真" : "",
+            likes: 0,
+            likedByMe: false,
+            isMine: true
+          });
+          directRoom.lastTime = timeStr;
+        });
+
+        closeModal('confirm-send-modal');
+        closeModal('selective-send-modal');
+        exitRoom();
+        switchMainTab('rooms');
+        setPrimarySectionMode('all');
+        showToast(`✅ ${selectedContacts.length}人の個人トークへ一斉送信しました！`);
+      } else {
+        const customGrpName = document.getElementById('selective-newgroup-name').value.trim() ||
+          `限定グループ（${selectedContacts.map(c => c.name.split(/[\s　（]+/)[0]).slice(0, 3).join('・')}ほか）`;
+
+        const newLimitedGroup = {
+          id: `room-limited-${Date.now()}`,
+          type: "group",
+          name: customGrpName,
+          memberIds: selectedContacts.map(c => c.id),
+          avatar: "✉️",
+          avatarBg: "bg-indigo-100 text-indigo-800",
+          unread: 0,
+          lastTime: timeStr,
+          messages: [
+            {
+              id: Date.now(),
+              sender: currentUser,
+              avatar: currentUser.charAt(0),
+              color: "bg-indigo-700",
+              time: timeStr,
+              text: msgText,
+              photoUrl: selectivePhotoDataUrl,
+              photoCaption: selectivePhotoDataUrl ? "添付写真" : "",
+              likes: 0,
+              likedByMe: false,
+              isMine: true
+            }
+          ],
+          albums: []
+        };
+
+        roomsData.unshift(newLimitedGroup);
+        closeModal('confirm-send-modal');
+        closeModal('selective-send-modal');
+        openRoom(newLimitedGroup.id);
+        showToast(`✅ 限定グループを作成して送信しました！`);
+      }
+    }
+
+    // =========================================================
+    // ROOM MESSAGES, PHOTOS & ALBUMS
+    // =========================================================
+    function renderRoomMessages() {
+      const room = roomsData.find(r => r.id === activeRoomId);
+      const container = document.getElementById('room-messages-list');
+      if (!room || !container) return;
+      container.innerHTML = '';
+
+      if (room.messages.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-slate-500 text-sm">
+            <p class="text-2xl mb-2">💬</p>
+            <p>最初のメッセージや写真を送ってみましょう！</p>
+          </div>
+        `;
+        return;
+      }
+
+      room.messages.forEach(msg => {
+        const wrapper = document.createElement('div');
+        wrapper.className = msg.isMine ? 'flex flex-col items-end' : 'flex items-start gap-2.5';
+
+        const likeBtnClass = msg.likedByMe
+          ? 'bg-indigo-100 text-indigo-800 border-indigo-300 font-bold'
+          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+
+        const photoBlock = msg.photoUrl
+          ? `
+            <div class="mt-2 rounded-xl overflow-hidden border border-slate-200/80 bg-slate-100 cursor-pointer" onclick="openLightbox('${msg.photoUrl}', '${escapeHtml(msg.photoCaption || '共有写真')}', '${escapeHtml(msg.sender)}')">
+              <img src="${msg.photoUrl}" alt="添付写真" class="w-full max-h-48 object-cover" />
+              ${msg.photoCaption ? `<p class="text-[11px] px-2.5 py-1.5 bg-black/60 text-white truncate">${escapeHtml(msg.photoCaption)}</p>` : ''}
+            </div>
+          `
+          : '';
+
+        if (msg.isMine) {
+          wrapper.innerHTML = `
+            <span class="text-[11px] text-slate-500 mb-1 mr-1">${escapeHtml(currentUser)}・${escapeHtml(msg.time)}</span>
+            <div class="max-w-[84%] bg-indigo-700 text-white px-4 py-3 rounded-2xl rounded-tr-sm shadow-xs text-[15px] leading-relaxed">
+              ${msg.text ? `<p class="whitespace-pre-wrap">${escapeHtml(msg.text)}</p>` : ''}
+              ${photoBlock}
+            </div>
+            <button type="button" onclick="toggleRoomMsgLike(${msg.id})" class="mt-1.5 inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border transition ${likeBtnClass}">
+              <span>👍 確認</span>
+              <span>${msg.likes}</span>
+            </button>
+          `;
+        } else {
+          wrapper.innerHTML = `
+            <div class="w-9 h-9 rounded-full ${msg.color} text-white font-bold text-sm flex items-center justify-center shrink-0 mt-1">
+              ${escapeHtml(msg.avatar)}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-baseline gap-2 mb-1">
+                <span class="text-xs font-bold text-slate-800">${escapeHtml(msg.sender)}</span>
+                <span class="text-[11px] text-slate-500">${escapeHtml(msg.time)}</span>
+              </div>
+              <div class="inline-block max-w-[92%] bg-white border border-slate-200/90 text-slate-900 px-4 py-3 rounded-2xl rounded-tl-sm shadow-xs text-[15px] leading-relaxed">
+                ${msg.text ? `<p class="whitespace-pre-wrap">${escapeHtml(msg.text)}</p>` : ''}
+                ${photoBlock}
+              </div>
+              <div class="mt-1.5">
+                <button type="button" onclick="toggleRoomMsgLike(${msg.id})" class="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border transition ${likeBtnClass}">
+                  <span>👍 確認</span>
+                  <span>${msg.likes}</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        container.appendChild(wrapper);
+      });
+
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function toggleRoomMsgLike(msgId) {
+      const room = roomsData.find(r => r.id === activeRoomId);
+      if (!room) return;
+      const target = room.messages.find(m => m.id === msgId);
+      if (!target) return;
+      target.likedByMe = !target.likedByMe;
+      target.likes += target.likedByMe ? 1 : -1;
+      renderRoomMessages();
+    }
+
+    function sendRoomMessage(event) {
+      if (event) event.preventDefault();
+      const input = document.getElementById('room-chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const room = roomsData.find(r => r.id === activeRoomId);
+      if (!room) return;
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      room.messages.push({
+        id: Date.now(),
+        sender: currentUser,
+        avatar: currentUser.charAt(0),
+        color: "bg-indigo-700",
+        time: timeStr,
+        text,
+        photoUrl: null,
+        photoCaption: "",
+        likes: 0,
+        likedByMe: false,
+        isMine: true
+      });
+      room.lastTime = timeStr;
+
+      input.value = '';
+      renderRoomMessages();
+    }
+
+    function openPhotoPickerModal(target) {
+      photoPickerTarget = target;
+      document.getElementById('photo-caption-input').value = '';
+      document.getElementById('real-photo-input').value = '';
+      document.getElementById('photo-picker-title').textContent =
+        target === 'chat' ? 'トークに写真を送る' : 'アルバムに写真を追加';
+      openModal('photo-picker-modal');
+    }
+
+    function renderSamplePhotosGrid() {
+      const grid = document.getElementById('sample-photos-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      SAMPLE_PHOTOS.forEach(sp => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => commitSelectedPhoto(sp.svgDataUri, sp.title);
+        btn.className = 'group rounded-xl overflow-hidden border border-slate-200 hover:border-indigo-600 bg-slate-50 text-left transition';
+        btn.innerHTML = `
+          <img src="${sp.svgDataUri}" alt="${escapeHtml(sp.title)}" class="w-full h-16 object-cover group-hover:scale-105 transition" />
+          <p class="text-[10px] font-bold text-slate-700 p-1.5 truncate">${escapeHtml(sp.title)}</p>
+        `;
+        grid.appendChild(btn);
+      });
+    }
+
+    function handleRealPhotoSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        commitSelectedPhoto(e.target.result, file.name.replace(/\.[^/.]+$/, ""));
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function commitSelectedPhoto(imageDataUrl, defaultCaption) {
+      const typedCaption = document.getElementById('photo-caption-input').value.trim();
+      const finalCaption = typedCaption || defaultCaption || "共有写真";
+      const room = roomsData.find(r => r.id === activeRoomId);
+      if (!room) return;
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const dateStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+
+      if (photoPickerTarget === 'chat') {
+        room.messages.push({
+          id: Date.now(),
+          sender: currentUser,
+          avatar: currentUser.charAt(0),
+          color: "bg-indigo-700",
+          time: timeStr,
+          text: typedCaption || "",
+          photoUrl: imageDataUrl,
+          photoCaption: finalCaption,
+          likes: 0,
+          likedByMe: false,
+          isMine: true
+        });
+        room.lastTime = timeStr;
+        closeModal('photo-picker-modal');
+        renderRoomMessages();
+        showToast("写真を送信しました！");
+      } else if (photoPickerTarget === 'album') {
+        const album = room.albums.find(a => a.id === activeAlbumId);
+        if (album) {
+          album.photos.unshift({
+            id: `ph-${Date.now()}`,
+            url: imageDataUrl,
+            caption: finalCaption,
+            author: currentUser,
+            date: dateStr
+          });
+          closeModal('photo-picker-modal');
+          renderSingleAlbumDetail();
+          showToast("アルバムに写真を追加しました！");
+        }
+      }
+    }
+
+    function openLightbox(imgSrc, caption, author) {
+      document.getElementById('lightbox-img').src = imgSrc;
+      document.getElementById('lightbox-caption').textContent = caption || '写真';
+      document.getElementById('lightbox-meta').textContent = `投稿者: ${author}`;
+      document.getElementById('photo-lightbox').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('photo-lightbox').classList.add('hidden');
+    }
+
+    function renderRoomAlbums() {
+      const room = roomsData.find(r => r.id === activeRoomId);
+      const listEl = document.getElementById('albums-list');
+      if (!room || !listEl) return;
+      listEl.innerHTML = '';
+
+      if (room.albums.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs text-slate-600">
+            <p class="text-2xl mb-2">📷</p>
+            <p class="font-bold text-slate-800 text-sm">まだアルバムがありません</p>
+            <p class="mt-1">右上の「＋ アルバム作成」から思い出アルバムを作れます</p>
+          </div>
+        `;
+        return;
+      }
+
+      room.albums.forEach(alb => {
+        const coverUrl = alb.photos[0] ? alb.photos[0].url : SAMPLE_PHOTOS[1].svgDataUri;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.onclick = () => openAlbumDetail(alb.id);
+        card.className = 'w-full text-left bg-white hover:bg-slate-50 rounded-2xl overflow-hidden border border-slate-200 shadow-xs flex items-center gap-3 p-3 transition';
+        card.innerHTML = `
+          <img src="${coverUrl}" alt="${escapeHtml(alb.title)}" class="w-20 h-20 rounded-xl object-cover bg-slate-100 shrink-0" />
+          <div class="flex-1 min-w-0">
+            <h4 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(alb.title)}</h4>
+            <p class="text-xs text-slate-600 mt-1">写真 ${alb.photos.length}枚</p>
+            <span class="inline-block mt-2 text-xs font-bold text-indigo-700">開いて写真を見る・追加 →</span>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function submitNewAlbum() {
+      const title = document.getElementById('new-album-title').value.trim();
+      if (!title) {
+        showToast("アルバム名を入力してください");
+        return;
+      }
+      const room = roomsData.find(r => r.id === activeRoomId);
+      if (!room) return;
+
+      const newAlbum = { id: `alb-${Date.now()}`, title, photos: [] };
+      room.albums.unshift(newAlbum);
+      document.getElementById('new-album-title').value = '';
+      closeModal('create-album-modal');
+      renderRoomAlbums();
+      openAlbumDetail(newAlbum.id);
+      showToast("アルバムを作成しました！");
+    }
+
+    function openAlbumDetail(albumId) {
+      activeAlbumId = albumId;
+      document.getElementById('album-grid-container').classList.add('hidden');
+      document.getElementById('album-detail-container').classList.remove('hidden');
+      renderSingleAlbumDetail();
+    }
+
+    function closeAlbumDetail() {
+      activeAlbumId = null;
+      document.getElementById('album-detail-container').classList.add('hidden');
+      document.getElementById('album-grid-container').classList.remove('hidden');
+      renderRoomAlbums();
+    }
+
+    function renderSingleAlbumDetail() {
+      const room = roomsData.find(r => r.id === activeRoomId);
+      if (!room) return;
+      const album = room.albums.find(a => a.id === activeAlbumId);
+      if (!album) return;
+
+      document.getElementById('album-detail-title').textContent = album.title;
+      document.getElementById('album-detail-meta').textContent = `写真 ${album.photos.length}枚（タップで拡大）`;
+
+      const grid = document.getElementById('album-photos-grid');
+      grid.innerHTML = '';
+
+      if (album.photos.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-2 bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs text-slate-600">
+            右上の「＋ 写真追加」から写真を入れてみましょう！
+          </div>
+        `;
+        return;
+      }
+
+      album.photos.forEach(ph => {
+        const item = document.createElement('div');
+        item.onclick = () => openLightbox(ph.url, ph.caption, `${ph.author}（${ph.date}）`);
+        item.className = 'bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-xs cursor-pointer group';
+        item.innerHTML = `
+          <img src="${ph.url}" alt="${escapeHtml(ph.caption)}" class="w-full h-32 object-cover group-hover:scale-105 transition" />
+          <div class="p-2">
+            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(ph.caption)}</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(ph.author)}・${escapeHtml(ph.date)}</p>
+          </div>
+        `;
+        grid.appendChild(item);
+      });
+    }
+
+    // =========================================================
+    // NEW ROOM / INDIVIDUAL CONTACT CREATION
+    // =========================================================
+    function openNewRoomModal() {
+      switchNewRoomMode('direct');
+      document.getElementById('new-group-name').value = '';
+      document.getElementById('new-direct-name').value = '';
+      document.getElementById('new-direct-memo').value = '';
+      renderNewDirectCategoryOptions();
+      openModal('new-room-modal');
+    }
+
+    function renderNewDirectCategoryOptions() {
+      const container = document.getElementById('new-direct-category-options');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (relationshipCategories.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            カテゴリがありません。「📁 未分類」として追加されます。
+          </div>
+        `;
+        return;
+      }
+
+      relationshipCategories.forEach((cat, idx) => {
+        const label = document.createElement('label');
+        label.className = 'cursor-pointer';
+        label.innerHTML = `
+          <input type="radio" name="new-direct-cat-id" value="${cat.id}" ${idx === 0 ? 'checked' : ''} class="peer hidden" />
+          <div class="py-2.5 px-2.5 text-center rounded-xl border-2 border-slate-200 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 text-xs font-bold text-slate-800 transition truncate">
+            ${escapeHtml(cat.icon)} ${escapeHtml(cat.name)}
+          </div>
+        `;
+        container.appendChild(label);
+      });
+    }
+
+    function switchNewRoomMode(mode) {
+      const btnGroup = document.getElementById('mode-btn-group');
+      const btnDirect = document.getElementById('mode-btn-direct');
+      const formGroup = document.getElementById('form-new-group');
+      const formDirect = document.getElementById('form-new-direct');
+
+      if (mode === 'direct') {
+        btnDirect.className = "py-2 rounded-xl text-xs font-bold bg-white text-emerald-700 shadow-xs transition";
+        btnGroup.className = "py-2 rounded-xl text-xs font-bold text-slate-600 transition";
+        formDirect.classList.remove('hidden');
+        formGroup.classList.add('hidden');
+      } else {
+        btnGroup.className = "py-2 rounded-xl text-xs font-bold bg-white text-indigo-700 shadow-xs transition";
+        btnDirect.className = "py-2 rounded-xl text-xs font-bold text-slate-600 transition";
+        formGroup.classList.remove('hidden');
+        formDirect.classList.add('hidden');
+      }
+    }
+
+    function createNewDirectRoom() {
+      const rawName = document.getElementById('new-direct-name').value.trim();
+      const memo = document.getElementById('new-direct-memo').value.trim() || "個別1対1連絡";
+      if (!rawName) {
+        showToast("相手の名前を入力してください");
+        return;
+      }
+
+      let selectedCatId = null;
+      const catRadios = document.getElementsByName('new-direct-cat-id');
+      catRadios.forEach(r => { if (r.checked) selectedCatId = r.value; });
+
+      const cat = getCategoryObj(selectedCatId);
+      const st = cat ? COLOR_STYLES[cat.styleIdx % COLOR_STYLES.length] : null;
+      const avatarColor = st ? st.avatarBg : "bg-slate-600";
+      const catLabel = cat ? `${cat.icon} ${cat.name}` : "📁 未分類";
+
+      const newContactId = `c-${Date.now()}`;
+      contactsData.unshift({
+        id: newContactId,
+        name: rawName,
+        categoryId: selectedCatId,
+        role: cat ? cat.name : "個人",
+        sub: `${catLabel}・1対1連絡`,
+        status: "online",
+        note: memo,
+        avatar: rawName.charAt(0),
+        color: avatarColor,
+        groups: []
+      });
+
+      roomsData.unshift({
+        id: `room-d-${Date.now()}`,
+        type: "direct",
+        contactId: newContactId,
+        categoryId: selectedCatId,
+        name: rawName,
+        partnerName: rawName,
+        partnerSub: `${catLabel}・1対1専用ルーム`,
+        avatar: rawName.charAt(0),
+        avatarBg: `${avatarColor} text-white`,
+        unread: 0,
+        lastTime: "たった今",
+        messages: [],
+        albums: []
+      });
+
+      closeModal('new-room-modal');
+      setPrimarySectionMode('category');
+      setRelationshipFilter(selectedCatId || 'unassigned');
+      renderMembers();
+      showToast(`「${rawName}」さんを[${catLabel}]に追加しました！`);
+    }
+
+    function createNewGroupRoom() {
+      const name = document.getElementById('new-group-name').value.trim();
+      if (!name) {
+        showToast("グループ名を入力してください");
+        return;
+      }
+      roomsData.unshift({
+        id: `room-g-${Date.now()}`,
+        type: "group",
+        name,
+        memberIds: ["c1", "c2"],
+        avatar: "👥",
+        avatarBg: "bg-indigo-100 text-indigo-800",
+        unread: 0,
+        lastTime: "たった今",
+        messages: [],
+        albums: []
+      });
+      closeModal('new-room-modal');
+      setPrimarySectionMode('group');
+      showToast(`グループ「${name}」を作成しました！`);
+    }
+
+    // =========================================================
+    // SCHEDULES & POLLS
+    // =========================================================
+    function renderSchedulesAndPolls() {
+      const schedContainer = document.getElementById('schedule-list');
+      const pollContainer = document.getElementById('poll-list');
+      if (!schedContainer || !pollContainer) return;
+
+      schedContainer.innerHTML = '';
+      pollContainer.innerHTML = '';
+
+      const shortName = currentUser.split(/[\s　]+/)[0];
+      let unansweredSchedules = 0;
+      let unansweredPolls = 0;
+
+      scheduleItems.forEach(item => {
+        const isAnswered = item.dates.some(d => d.myChoice !== null);
+        if (!isAnswered) unansweredSchedules++;
+        schedContainer.appendChild(buildScheduleCard(item, shortName));
+      });
+
+      pollItems.forEach(item => {
+        if (item.myChoices.length === 0) unansweredPolls++;
+        pollContainer.appendChild(buildPollCard(item));
+      });
+
+      const schedBadge = document.getElementById('unanswered-schedule-badge');
+      const pollBadge = document.getElementById('unanswered-poll-badge');
+      const navBadge = document.getElementById('nav-schedule-badge');
+
+      if (schedBadge) {
+        schedBadge.textContent = `未回答 ${unansweredSchedules}件`;
+        schedBadge.classList.toggle('hidden', unansweredSchedules === 0);
+      }
+      if (pollBadge) {
+        pollBadge.textContent = `未回答 ${unansweredPolls}件`;
+        pollBadge.classList.toggle('hidden', unansweredPolls === 0);
+      }
+      const total = unansweredSchedules + unansweredPolls;
+      if (navBadge) {
+        navBadge.textContent = String(total);
+        navBadge.classList.toggle('hidden', total === 0);
+      }
+
+      if (activeRoomId) renderRoomInlineSchedules();
+    }
+
+    function renderRoomInlineSchedules() {
+      const container = document.getElementById('room-inline-schedule-list');
+      if (!container) return;
+      container.innerHTML = '';
+      const shortName = currentUser.split(/[\s　]+/)[0];
+      scheduleItems.forEach(item => container.appendChild(buildScheduleCard(item, shortName)));
+      pollItems.forEach(item => container.appendChild(buildPollCard(item)));
+    }
+
+    function buildScheduleCard(item, shortName) {
+      const isAnswered = item.dates.some(d => d.myChoice !== null);
+      const respondentCount = item.baseRespondents + (isAnswered ? 1 : 0);
+
+      const card = document.createElement('div');
+      card.className = 'bg-white rounded-3xl p-4 shadow-xs border border-slate-200/90';
+
+      let datesHtml = '';
+      item.dates.forEach(d => {
+        const okList = [...d.okMembers, ...(d.myChoice === 'ok' ? [shortName] : [])];
+        const maybeList = [...d.maybeMembers, ...(d.myChoice === 'maybe' ? [shortName] : [])];
+        const ngList = [...d.ngMembers, ...(d.myChoice === 'ng' ? [shortName] : [])];
+
+        const btnClass = (type) => {
+          if (d.myChoice !== type) return 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
+          if (type === 'ok') return 'bg-emerald-600 text-white border-emerald-600 shadow-xs scale-105';
+          if (type === 'maybe') return 'bg-amber-500 text-white border-amber-500 shadow-xs scale-105';
+          return 'bg-rose-500 text-white border-rose-500 shadow-xs scale-105';
+        };
+
+        datesHtml += `
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="font-bold text-slate-900 text-sm">${escapeHtml(d.dateLabel)}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="setScheduleChoice('${item.id}', '${d.id}', 'ok')" class="w-10 h-10 rounded-xl border font-bold text-base transition ${btnClass('ok')}">◯</button>
+                <button type="button" onclick="setScheduleChoice('${item.id}', '${d.id}', 'maybe')" class="w-10 h-10 rounded-xl border font-bold text-base transition ${btnClass('maybe')}">△</button>
+                <button type="button" onclick="setScheduleChoice('${item.id}', '${d.id}', 'ng')" class="w-10 h-10 rounded-xl border font-bold text-base transition ${btnClass('ng')}">✕</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 text-xs font-bold pt-1.5 border-t border-slate-200/70">
+              <span class="text-emerald-700">◯ ${okList.length}名</span>
+              <span class="text-amber-700">△ ${maybeList.length}名</span>
+              <span class="text-rose-600">✕ ${ngList.length}名</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">参加◯: ${okList.length ? escapeHtml(okList.join('、')) : 'まだいません'}</p>
+          </div>
+        `;
+      });
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2.5 py-0.5 rounded-lg">${escapeHtml(item.roomName)}</span>
+          <span class="text-xs text-slate-600">回答済: <strong class="text-slate-900">${respondentCount}</strong>名</span>
+        </div>
+        <h3 class="text-base font-bold text-slate-900 mb-3">${escapeHtml(item.title)}</h3>
+        <div class="space-y-2">${datesHtml}</div>
+      `;
+      return card;
+    }
+
+    function buildPollCard(item) {
+      const totalVotes = item.options.reduce((sum, opt) => sum + opt.baseVotes + (item.myChoices.includes(opt.id) ? 1 : 0), 0);
+      const card = document.createElement('div');
+      card.className = 'bg-white rounded-3xl p-4 shadow-xs border border-slate-200/90';
+
+      let optionsHtml = '';
+      item.options.forEach(opt => {
+        const count = opt.baseVotes + (item.myChoices.includes(opt.id) ? 1 : 0);
+        const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+        const selected = item.myChoices.includes(opt.id);
+
+        optionsHtml += `
+          <button
+            type="button"
+            onclick="togglePollVote('${item.id}', '${opt.id}')"
+            class="w-full text-left p-3 rounded-2xl border-2 transition ${selected ? 'border-emerald-600 bg-emerald-50/40' : 'border-slate-200 bg-white hover:bg-slate-50'}"
+          >
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="font-bold text-sm text-slate-900">${selected ? '✅ ' : ''}${escapeHtml(opt.label)}</span>
+              <span class="text-xs font-bold text-slate-700 shrink-0">${count}票 (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${selected ? 'bg-emerald-500' : 'bg-indigo-400'} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </button>
+        `;
+      });
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-lg">${escapeHtml(item.roomName)}</span>
+          <span class="text-xs text-slate-600">総投票数: <strong class="text-slate-900">${totalVotes}</strong>票</span>
+        </div>
+        <h3 class="text-base font-bold text-slate-900 mb-3">${escapeHtml(item.title)}</h3>
+        <div class="space-y-2">${optionsHtml}</div>
+      `;
+      return card;
+    }
+
+    function setScheduleChoice(schedId, dateId, choice) {
+      const sched = scheduleItems.find(s => s.id === schedId);
+      if (!sched) return;
+      const target = sched.dates.find(d => d.id === dateId);
+      if (!target) return;
+      target.myChoice = target.myChoice === choice ? null : choice;
+      renderSchedulesAndPolls();
+      showToast("日程の回答を保存しました");
+    }
+
+    function togglePollVote(pollId, optId) {
+      const poll = pollItems.find(p => p.id === pollId);
+      if (!poll) return;
+      poll.myChoices = poll.myChoices.includes(optId) ? [] : [optId];
+      renderSchedulesAndPolls();
+      showToast("投票を反映しました！");
+    }
+
+    let draftScheduleDates = ["", ""];
+    function openCreateScheduleModal() {
+      document.getElementById('new-schedule-title').value = '';
+      draftScheduleDates = ["", ""];
+      renderScheduleCandidateInputs();
+      openModal('create-schedule-modal');
+    }
+    function renderScheduleCandidateInputs() {
+      const container = document.getElementById('schedule-candidate-inputs');
+      container.innerHTML = '';
+      draftScheduleDates.forEach((val, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+        row.innerHTML = `<input type="text" value="${escapeHtml(val)}" oninput="draftScheduleDates[${idx}] = this.value" placeholder="例：11月${14 + idx * 7}日(土) 18:00〜" class="flex-1 px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50" />`;
+        container.appendChild(row);
+      });
+    }
+    function addScheduleCandidateRow() {
+      draftScheduleDates.push("");
+      renderScheduleCandidateInputs();
+    }
+    function submitNewSchedule() {
+      const title = document.getElementById('new-schedule-title').value.trim();
+      const roomName = document.getElementById('new-schedule-room').value;
+      const valid = draftScheduleDates.map(s => s.trim()).filter(Boolean);
+      if (!title || valid.length < 2) {
+        showToast("タイトルと候補日2つ以上を入力してください");
+        return;
+      }
+      scheduleItems.unshift({
+        id: `sched-${Date.now()}`,
+        roomName,
+        title,
+        creator: currentUser,
+        baseRespondents: 0,
+        dates: valid.map((lbl, i) => ({
+          id: `d-${Date.now()}-${i}`,
+          dateLabel: lbl,
+          myChoice: null,
+          okMembers: [],
+          maybeMembers: [],
+          ngMembers: []
+        }))
+      });
+      closeModal('create-schedule-modal');
+      renderSchedulesAndPolls();
+      showToast("新しい日程調整を公開しました！");
+    }
+
+    let draftPollOpts = ["", ""];
+    function openCreatePollModal() {
+      document.getElementById('new-poll-title').value = '';
+      draftPollOpts = ["", ""];
+      renderPollOptionInputs();
+      openModal('create-poll-modal');
+    }
+    function renderPollOptionInputs() {
+      const container = document.getElementById('poll-option-inputs');
+      container.innerHTML = '';
+      draftPollOpts.forEach((val, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+        row.innerHTML = `<input type="text" value="${escapeHtml(val)}" oninput="draftPollOpts[${idx}] = this.value" placeholder="選択肢 ${idx + 1}" class="flex-1 px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50" />`;
+        container.appendChild(row);
+      });
+    }
+    function addPollOptionRow() {
+      draftPollOpts.push("");
+      renderPollOptionInputs();
+    }
+    function submitNewPoll() {
+      const title = document.getElementById('new-poll-title').value.trim();
+      const roomName = document.getElementById('new-poll-room').value;
+      const valid = draftPollOpts.map(s => s.trim()).filter(Boolean);
+      if (!title || valid.length < 2) {
+        showToast("質問と選択肢2つ以上を入力してください");
+        return;
+      }
+      pollItems.unshift({
+        id: `poll-${Date.now()}`,
+        roomName,
+        title,
+        creator: currentUser,
+        myChoices: [],
+        options: valid.map((lbl, i) => ({
+          id: `opt-${Date.now()}-${i}`,
+          label: lbl,
+          baseVotes: 0
+        }))
+      });
+      closeModal('create-poll-modal');
+      renderSchedulesAndPolls();
+      showToast("新しい投票を公開しました！");
+    }
+
+    // =========================================================
+    // MEMBERS & 1-ON-1 IP CALLING
+    // =========================================================
+    function renderMembers() {
+      const q = (document.getElementById('member-search')?.value || '').trim().toLowerCase();
+      const container = document.getElementById('member-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      contactsData
+        .filter(c => {
+          const cat = getCategoryObj(c.categoryId);
+          const catName = cat ? cat.name.toLowerCase() : '未分類';
+          return (
+            c.name.toLowerCase().includes(q) ||
+            c.sub.toLowerCase().includes(q) ||
+            c.note.toLowerCase().includes(q) ||
+            catName.includes(q)
+          );
+        })
+        .forEach(c => {
+          const badge = c.status === 'online'
+            ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>通話OK</span>`
+            : `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 bg-slate-200 px-2 py-0.5 rounded-full">離席中</span>`;
+
+          const card = document.createElement('div');
+          card.className = 'bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-xs flex items-center justify-between gap-2.5';
+          card.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-full ${c.color} text-white font-bold text-lg flex items-center justify-center shrink-0">
+                ${escapeHtml(c.avatar)}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold text-slate-900 text-[15px] truncate">${escapeHtml(c.name)}</span>
+                  ${getCategoryBadgeHtml(c.categoryId)}
+                  ${badge}
+                </div>
+                <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(c.sub)}</p>
+                <p class="text-xs text-slate-700 mt-1 truncate">💬 ${escapeHtml(c.note)}</p>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5 shrink-0">
+              <button
+                type="button"
+                onclick="openCallScreen({ name: '${escapeHtml(c.name)}', sub: '${escapeHtml(c.sub)}', avatar: '${escapeHtml(c.avatar)}' }, false)"
+                class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3 py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1 shadow-xs transition"
+              >
+                <span>📞 通話</span>
+              </button>
+              <button
+                type="button"
+                onclick="openOrCreateDirectRoom('${c.id}')"
+                class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 px-3 py-1.5 rounded-xl font-bold text-[11px] flex items-center justify-center gap-1 transition"
+              >
+                <span>1対1トーク</span>
+              </button>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+    }
+
+    let callTimerInterval = null;
+    let callConnectTimeout = null;
+    let callSeconds = 0;
+    let isMuted = false;
+    let isSpeaker = false;
+    let isVideoOn = false;
+
+    function simulateIncomingCall() {
+      document.getElementById('incoming-call-overlay').classList.remove('hidden');
+    }
+
+    function declineIncomingCall() {
+      document.getElementById('incoming-call-overlay').classList.add('hidden');
+      showToast("着信を拒否しました");
+    }
+
+    function acceptIncomingCall() {
+      document.getElementById('incoming-call-overlay').classList.add('hidden');
+      openCallScreen({ name: "佐藤 健一", sub: "同窓会・53回生（個人1対1）", avatar: "佐" }, true);
+    }
+
+    function openCallScreen(partner, instantConnect) {
+      isMuted = false;
+      isSpeaker = false;
+      isVideoOn = false;
+      updateCallControls();
+
+      document.getElementById('call-avatar').textContent = partner.avatar;
+      document.getElementById('call-partner-name').textContent = partner.name;
+      document.getElementById('call-partner-sub').textContent = partner.sub;
+
+      const statusText = document.getElementById('call-status-text');
+      const timerEl = document.getElementById('call-timer');
+      const waveEl = document.getElementById('call-waveform');
+      const pulseRing = document.getElementById('call-pulse-ring');
+
+      statusText.classList.remove('hidden');
+      timerEl.classList.add('hidden');
+      waveEl.classList.add('hidden');
+      pulseRing.classList.remove('hidden');
+
+      document.getElementById('call-overlay').classList.remove('hidden');
+
+      clearTimeout(callConnectTimeout);
+      clearInterval(callTimerInterval);
+
+      callConnectTimeout = setTimeout(() => {
+        statusText.classList.add('hidden');
+        pulseRing.classList.add('hidden');
+        timerEl.classList.remove('hidden');
+        waveEl.classList.remove('hidden');
+
+        callSeconds = 0;
+        timerEl.textContent = "通話中 00:00";
+        callTimerInterval = setInterval(() => {
+          callSeconds++;
+          const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+          const s = String(callSeconds % 60).padStart(2, '0');
+          timerEl.textContent = `通話中 ${m}:${s}`;
+        }, 1000);
+      }, instantConnect ? 100 : 1400);
+    }
+
+    function endCall() {
+      clearTimeout(callConnectTimeout);
+      clearInterval(callTimerInterval);
+      document.getElementById('call-overlay').classList.add('hidden');
+      showToast("通話を終了しました");
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      updateCallControls();
+    }
+    function toggleSpeaker() {
+      isSpeaker = !isSpeaker;
+      updateCallControls();
+    }
+    function toggleVideo() {
+      isVideoOn = !isVideoOn;
+      updateCallControls();
+    }
+
+    function updateCallControls() {
+      const btnMute = document.getElementById('btn-mute');
+      document.getElementById('icon-mute').className = isMuted ? "fa-solid fa-microphone-slash text-xl" : "fa-solid fa-microphone text-xl";
+      document.getElementById('label-mute').textContent = isMuted ? "ミュート中" : "マイクON";
+      btnMute.className = isMuted
+        ? "flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-rose-500/80 text-white transition"
+        : "flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-white/10 hover:bg-white/20 transition";
+
+      const btnSpeaker = document.getElementById('btn-speaker');
+      document.getElementById('label-speaker').textContent = isSpeaker ? "スピーカーON" : "スピーカー";
+      btnSpeaker.className = isSpeaker
+        ? "flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-emerald-600 text-white transition"
+        : "flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-white/10 hover:bg-white/20 transition";
+
+      const btnVideo = document.getElementById('btn-video');
+      const videoBox = document.getElementById('call-video-box');
+      document.getElementById('icon-video').className = isVideoOn ? "fa-solid fa-video text-xl" : "fa-solid fa-video-slash text-xl";
+      document.getElementById('label-video').textContent = isVideoOn ? "ビデオON" : "ビデオOFF";
+      btnVideo.className = isVideoOn
+        ? "flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-indigo-600 text-white transition"
+        : "flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-white/10 hover:bg-white/20 transition";
+      videoBox.classList.toggle('hidden', !isVideoOn);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSamplePhotosGrid();
+    });
+  </script>
+</body>
+</html>
