@@ -770,4 +770,2095 @@
           label: "自然・趣味",
           emojis: [
             "🐦", "🦅", "🦉", "🦆", "⛰️", "🌲", "🍁", "🌸",
-            "☀️", "🌈
+            "☀️", "🌈", "⭐", "🔥", "⛺", "📷", "🔭", "🎣"
+          ]
+        },
+        {
+          id: "life",
+          label: "暮らし・移動",
+          emojis: [
+            "📍", "🚗", "🚃", "🚲", "🏠", "☕", "🍵", "🍱",
+            "🍙", "⏰", "📅", "📞", "✉️", "🔔", "🎒", "🎁"
+          ]
+        }
+      ];
+
+      const DEFAULT_STAMPS = [
+        { id: "st-1", emoji: "👍", caption: "了解！", bgColor: "#e0f2fe", isCustom: false, createdBy: "標準" },
+        { id: "st-2", emoji: "🙏", caption: "ありがとう！", bgColor: "#fef9c3", isCustom: false, createdBy: "標準" },
+        { id: "st-3", emoji: "📍", caption: "現地着いたよ", bgColor: "#dcfce7", isCustom: false, createdBy: "標準" },
+        { id: "st-4", emoji: "🫡", caption: "おつかれさま", bgColor: "#f3e8ff", isCustom: false, createdBy: "標準" },
+        { id: "st-5", emoji: "☕", caption: "ひと休み中", bgColor: "#ffe4e6", isCustom: false, createdBy: "標準" },
+        { id: "st-6", emoji: "🚗", caption: "今から向かいます", bgColor: "#f1f5f9", isCustom: false, createdBy: "標準" }
+      ];
+
+      const DEFAULT_STATE = {
+        auth: {
+          isLoggedIn: false,
+          hasPasskey: false,
+          email: "member@example.jp",
+          pendingOtp: "",
+          step: "email"
+        },
+        activeTopTab: "all",
+        selectedCategoryId: "all",
+        listSearchQuery: "",
+        activeRoomId: null,
+        activeRoomSubTab: "talk",
+        talkSortOrder: "newest",
+        talkSearchQuery: "",
+        stampPickerOpen: false,
+        selectedStampId: null,
+        bulkSelectMode: false,
+        selectedRoomIds: [],
+        noticeBanner: "",
+        modal: null,
+        stamps: structuredClone(DEFAULT_STAMPS),
+        categories: [
+          { id: "hobby", emoji: "⛰️", name: "趣味仲間" },
+          { id: "birding", emoji: "🐦", name: "探鳥・自然" },
+          { id: "family", emoji: "🏠", name: "家族" }
+        ],
+        rooms: [
+          {
+            id: "grp-birdwalk",
+            type: "group",
+            title: "週末野鳥観察グループ",
+            emoji: "🐦",
+            categoryId: null,
+            members: ["山縣 数弘", "佐藤 健一", "鈴木 浩", "高橋 美咲"],
+            lastTime: "10:42",
+            updatedAt: 1734176520000,
+            messages: [
+              { id: "m1", sender: "鈴木 浩", time: "09:15", createdAt: 1734171300000, text: "今週末の探鳥会、朝7時に東口駐車場集合でどうでしょう？", photo: null, stamp: null },
+              { id: "m2", sender: "高橋 美咲", time: "10:10", createdAt: 1734174600000, text: "了解です！望遠レンズも持っていきます。", photo: "前回のカワセミ写真.jpg", stamp: null },
+              { id: "m3", sender: "佐藤 健一", time: "10:42", createdAt: 1734176520000, text: "[スタンプ] 了解！", photo: null, stamp: { emoji: "👍", caption: "了解！", bgColor: "#e0f2fe" } }
+            ],
+            albums: [
+              { id: "a1", title: "水辺の冬鳥観察", emoji: "🦅", caption: "朝霧の中で見つけた野鳥たち", date: "12/08" }
+            ],
+            polls: [
+              {
+                id: "p1",
+                question: "観察後の昼食はどこにしますか？",
+                options: [
+                  { label: "道の駅レストラン", votes: ["佐藤 健一", "高橋 美咲"] },
+                  { label: "各自お弁当持参", votes: ["鈴木 浩"] }
+                ]
+              }
+            ],
+            schedules: [
+              {
+                id: "s1",
+                title: "年明け初撮りハイク",
+                candidates: [
+                  { slot: "1/10（日）07:30〜", replies: { "山縣 数弘": "◯", "佐藤 健一": "◯", "鈴木 浩": "△" } },
+                  { slot: "1/17（日）07:30〜", replies: { "山縣 数弘": "◯", "佐藤 健一": "△", "鈴木 浩": "◯" } }
+                ]
+              }
+            ]
+          },
+          {
+            id: "grp-camp",
+            type: "group",
+            title: "焚き火・アウトドア部",
+            emoji: "⛺",
+            categoryId: null,
+            members: ["山縣 数弘", "佐藤 健一", "渡辺 誠"],
+            lastTime: "昨日",
+            updatedAt: 1734090000000,
+            messages: [
+              { id: "m4", sender: "渡辺 誠", time: "昨日", createdAt: 1734090000000, text: "薪ストーブ用の乾燥薪、2束確保できました！", photo: null, stamp: null }
+            ],
+            albums: [],
+            polls: [],
+            schedules: []
+          },
+          {
+            id: "dm-sato",
+            type: "direct",
+            title: "佐藤 健一",
+            emoji: "🥾",
+            categoryId: "hobby",
+            members: ["山縣 数弘", "佐藤 健一"],
+            lastTime: "11:15",
+            updatedAt: 1734178500000,
+            messages: [
+              { id: "m5", sender: "佐藤 健一", time: "11:15", createdAt: 1734178500000, text: "明日の集合時間、少し早めに出発しますか？", photo: null, stamp: null }
+            ],
+            albums: [],
+            polls: [],
+            schedules: []
+          },
+          {
+            id: "dm-suzuki",
+            type: "direct",
+            title: "鈴木 浩",
+            emoji: "🔭",
+            categoryId: "birding",
+            members: ["山縣 数弘", "鈴木 浩"],
+            lastTime: "09:30",
+            updatedAt: 1734172200000,
+            messages: [
+              { id: "m6", sender: "鈴木 浩", time: "09:30", createdAt: 1734172200000, text: "双眼鏡のピント調整、今度見せてください。", photo: null, stamp: null }
+            ],
+            albums: [],
+            polls: [],
+            schedules: []
+          },
+          {
+            id: "dm-takahashi",
+            type: "direct",
+            title: "高橋 美咲",
+            emoji: "📷",
+            categoryId: "birding",
+            members: ["山縣 数弘", "高橋 美咲"],
+            lastTime: "昨日",
+            updatedAt: 1734085000000,
+            messages: [
+              { id: "m7", sender: "高橋 美咲", time: "昨日", createdAt: 1734085000000, text: "写真データ整理してアルバムに入れました！", photo: null, stamp: null }
+            ],
+            albums: [],
+            polls: [],
+            schedules: []
+          },
+          {
+            id: "dm-kazuko",
+            type: "direct",
+            title: "山縣 和子",
+            emoji: "👩",
+            categoryId: "family",
+            members: ["山縣 数弘", "山縣 和子"],
+            lastTime: "08:50",
+            updatedAt: 1734169800000,
+            messages: [
+              { id: "m8", sender: "山縣 和子", time: "08:50", createdAt: 1734169800000, text: "帰る時間わかったらスタンプで教えてね。", photo: null, stamp: null }
+            ],
+            albums: [],
+            polls: [],
+            schedules: []
+          },
+          {
+            id: "dm-watanabe",
+            type: "direct",
+            title: "渡辺 誠",
+            emoji: "🔥",
+            categoryId: null,
+            members: ["山縣 数弘", "渡辺 誠"],
+            lastTime: "水曜日",
+            updatedAt: 1733990000000,
+            messages: [
+              { id: "m9", sender: "渡辺 誠", time: "水曜日", createdAt: 1733990000000, text: "今度ランタンのメンテナンス会やりましょう。", photo: null, stamp: null }
+            ],
+            albums: [],
+            polls: [],
+            schedules: []
+          }
+        ]
+      };
+
+      let state = loadState();
+      let toastTimer = null;
+      let toastText = "";
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredClone(DEFAULT_STATE),
+            ...parsed,
+            auth: { ...structuredClone(DEFAULT_STATE.auth), ...(parsed.auth || {}) },
+            stamps: Array.isArray(parsed.stamps) && parsed.stamps.length
+              ? parsed.stamps
+              : structuredClone(DEFAULT_STAMPS),
+            categories: Array.isArray(parsed.categories) && parsed.categories.length
+              ? parsed.categories
+              : structuredClone(DEFAULT_STATE.categories),
+            rooms: Array.isArray(parsed.rooms) && parsed.rooms.length
+              ? parsed.rooms
+              : structuredClone(DEFAULT_STATE.rooms)
+          };
+        } catch (_err) {
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_err) {
+          // 容量超過時はメモリ継続
+        }
+      }
+
+      function showToast(msg) {
+        toastText = msg;
+        if (toastTimer) clearTimeout(toastTimer);
+        render();
+        toastTimer = setTimeout(() => {
+          toastText = "";
+          render();
+        }, 2800);
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function highlightText(text, query) {
+        const safeText = escapeHtml(text);
+        const q = (query || "").trim();
+        if (!q) return safeText;
+        const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const regex = new RegExp(`(${escapedQ})`, "gi");
+        return safeText.replace(regex, "<mark>$1</mark>");
+      }
+
+      function getCategoryById(catId) {
+        if (!catId) return { id: "uncategorized", emoji: "📁", name: "未分類" };
+        return state.categories.find((c) => c.id === catId) || { id: "uncategorized", emoji: "📁", name: "未分類" };
+      }
+
+      function getDirectRooms() {
+        return state.rooms
+          .filter((r) => r.type === "direct")
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      }
+
+      function getGroupRooms() {
+        return state.rooms
+          .filter((r) => r.type === "group")
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      }
+
+      function getFilteredRooms() {
+        let base = [];
+        if (state.activeTopTab === "group") {
+          base = getGroupRooms();
+        } else if (state.activeTopTab === "category") {
+          const directs = getDirectRooms();
+          if (state.selectedCategoryId === "all") {
+            base = directs;
+          } else if (state.selectedCategoryId === "uncategorized") {
+            base = directs.filter((r) => !r.categoryId);
+          } else {
+            base = directs.filter((r) => r.categoryId === state.selectedCategoryId);
+          }
+        } else {
+          base = getDirectRooms();
+        }
+
+        const q = (state.listSearchQuery || "").trim().toLowerCase();
+        if (!q) return base;
+
+        return base.filter((room) => {
+          const titleHit = (room.title || "").toLowerCase().includes(q);
+          const msgHit = (room.messages || []).some((m) => (m.text || "").toLowerCase().includes(q));
+          return titleHit || msgHit;
+        });
+      }
+
+      function formatNowTime() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return `${hh}:${mm}`;
+      }
+
+      function getPaletteEmojis(catId) {
+        if (catId === "all") {
+          return EMOJI_CATEGORIES.flatMap((c) => c.emojis);
+        }
+        const found = EMOJI_CATEGORIES.find((c) => c.id === catId);
+        return found ? found.emojis : EMOJI_CATEGORIES[0].emojis;
+      }
+
+      function render() {
+        const root = document.getElementById("app");
+        if (!root) return;
+
+        if (!state.auth.isLoggedIn) {
+          root.innerHTML = renderAuthScreen();
+          bindAuthEvents();
+          renderToastIfNeeded(root);
+          return;
+        }
+
+        const activeRoom = state.activeRoomId
+          ? state.rooms.find((r) => r.id === state.activeRoomId)
+          : null;
+
+        root.innerHTML = `
+          ${renderAppHeader(activeRoom)}
+          <main class="content">
+            ${state.noticeBanner ? `
+              <div class="notice-banner">
+                <span>${escapeHtml(state.noticeBanner)}</span>
+                <button class="small" data-action="dismiss-banner">閉じる</button>
+              </div>
+            ` : ""}
+            ${activeRoom ? renderRoomDetail(activeRoom) : renderMainList()}
+          </main>
+          ${state.modal ? renderModal(state.modal) : ""}
+        `;
+
+        bindMainEvents(activeRoom);
+        renderToastIfNeeded(root);
+      }
+
+      function renderToastIfNeeded(root) {
+        if (!toastText) return;
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = toastText;
+        root.appendChild(el);
+      }
+
+      function renderAppHeader(activeRoom) {
+        if (activeRoom) {
+          return `
+            <header class="app-header">
+              <div class="brand">
+                <button class="ghost-light" data-action="back-to-list">← 一覧</button>
+                <div style="min-width:0;">
+                  <div class="brand-title">${escapeHtml(activeRoom.emoji)} ${escapeHtml(activeRoom.title)}</div>
+                  <div class="brand-sub">${activeRoom.type === "group" ? `グループ（${activeRoom.members.length}人）` : "1対1 トーク"}</div>
+                </div>
+              </div>
+              <div class="header-actions">
+                ${activeRoom.type === "direct" ? `<button class="ghost-light" data-action="open-call">📞 通話</button>` : ""}
+                <button class="ghost-light" data-action="lock-app">🔒 ロック</button>
+              </div>
+            </header>
+          `;
+        }
+
+        return `
+          <header class="app-header">
+            <div class="brand">
+              <div class="brand-badge">Ver18</div>
+              <div style="min-width:0;">
+                <div class="brand-title">絆トーク PWA</div>
+                <div class="brand-sub">絵文字パレット48種・自作スタンプ・新着順</div>
+              </div>
+            </div>
+            <div class="header-actions">
+              <button class="ghost-light" data-action="open-bulk-cc">✉️ 一斉送信</button>
+              <button class="ghost-light" data-action="lock-app">🔒 ロック</button>
+            </div>
+          </header>
+        `;
+      }
+
+      function renderAuthScreen() {
+        const { step, email, hasPasskey, pendingOtp } = state.auth;
+
+        return `
+          <header class="app-header">
+            <div class="brand">
+              <div class="brand-badge">Ver18</div>
+              <div>
+                <div class="brand-title">絆トーク PWA</div>
+                <div class="brand-sub">生体認証（パスキー）対応 試作画面</div>
+              </div>
+            </div>
+          </header>
+          <main class="content">
+            <div class="card stack">
+              <div>
+                <h2 class="section-heading">🔐 プライベート入室認証</h2>
+                <p class="muted" style="margin:4px 0 0;">
+                  初回はメールのワンタイムコード（OTP）と生体認証（パスキー）を登録し、2回目以降は生体認証で素早く入れます。
+                </p>
+              </div>
+
+              ${hasPasskey && step === "biometric_login" ? `
+                <div class="card-soft stack">
+                  <div style="font-weight:700;">登録済みパスキーで入室</div>
+                  <p class="muted" style="margin:0;">登録メール：${escapeHtml(email)}</p>
+                  <button class="primary" data-auth="biometric-enter">👆 生体認証（顔・指紋）で入室する</button>
+                  <button class="small" data-auth="switch-to-otp">別のメール・OTPからやり直す</button>
+                </div>
+              ` : ""}
+
+              ${step === "email" ? `
+                <div class="stack">
+                  <label style="font-size:13px; font-weight:700;">招待済みメールアドレス</label>
+                  <input id="auth-email" type="email" value="${escapeHtml(email)}" placeholder="name@example.jp" />
+                  <button class="primary" data-auth="send-otp">ワンタイムコードを送信する</button>
+                  ${hasPasskey ? `<button data-auth="go-biometric">👆 登録済みパスキーで入室画面へ</button>` : ""}
+                </div>
+              ` : ""}
+
+              ${step === "otp" ? `
+                <div class="stack">
+                  <div class="card-soft">
+                    <div style="font-size:13px;"><strong>${escapeHtml(email)}</strong> 宛てに6桁コードを発行しました（デモ用コード：<strong>${escapeHtml(pendingOtp || "482910")}</strong>）。</div>
+                  </div>
+                  <button class="accent" data-auth="fill-otp">✨ デモ用コード自動入力 (${escapeHtml(pendingOtp || "482910")})</button>
+                  <input id="auth-otp-input" type="text" maxlength="6" placeholder="6桁の認証コードを入力" />
+                  <div class="row-gap">
+                    <button class="primary" style="flex:1;" data-auth="verify-otp">コードを認証する</button>
+                    <button data-auth="back-email">戻る</button>
+                  </div>
+                </div>
+              ` : ""}
+
+              ${step === "passkey" ? `
+                <div class="stack">
+                  <div class="card-soft">
+                    <div style="font-weight:700;">ステップ2：生体認証（パスキー）の登録</div>
+                    <p class="muted" style="margin:4px 0 0;">この端末の指紋・顔認証などをパスキーとして登録すると、次回からワンタップで入室できます。</p>
+                  </div>
+                  <button class="primary" data-auth="register-passkey">🛡️ 生体認証を登録して入室</button>
+                </div>
+              ` : ""}
+            </div>
+          </main>
+        `;
+      }
+
+      function renderMainList() {
+        const filtered = getFilteredRooms();
+        const headingLabel =
+          state.activeTopTab === "group"
+            ? "グループ"
+            : state.activeTopTab === "category"
+              ? "カテゴリ"
+              : "すべて（1対1・新着順）";
+
+        return `
+          <div class="top-tabs" role="tablist">
+            <button class="top-tab ${state.activeTopTab === "all" ? "active" : ""}" data-top-tab="all">すべて</button>
+            <button class="top-tab ${state.activeTopTab === "group" ? "active" : ""}" data-top-tab="group">グループ</button>
+            <button class="top-tab ${state.activeTopTab === "category" ? "active" : ""}" data-top-tab="category">カテゴリ</button>
+          </div>
+
+          <div class="search-bar-row">
+            <input id="list-search-input" type="search" value="${escapeHtml(state.listSearchQuery)}" placeholder="🔍 相手名・グループ名・会話内容で検索" />
+            ${state.listSearchQuery ? `<button class="small" data-action="clear-list-search">クリア</button>` : ""}
+          </div>
+
+          ${state.activeTopTab === "category" ? renderCategoryToolbar() : ""}
+
+          <div class="section-top">
+            <h2 class="section-heading">
+              <span>${escapeHtml(headingLabel)}</span>
+              <span class="pill-count">${filtered.length}件</span>
+            </h2>
+            <div class="row-gap">
+              ${state.activeTopTab === "category" ? `
+                <button class="small ${state.bulkSelectMode ? "accent" : ""}" data-action="toggle-bulk-mode">
+                  ${state.bulkSelectMode ? "✓ 複数選択中" : "☑️ 複数選択"}
+                </button>
+              ` : ""}
+              <button class="small primary" data-action="open-new-room">＋ 新規追加</button>
+            </div>
+          </div>
+
+          ${state.activeTopTab === "category" && state.bulkSelectMode ? renderBulkBar() : ""}
+
+          <div class="room-list">
+            ${filtered.length ? filtered.map((room) => renderRoomRow(room)).join("") : `
+              <div class="card-soft" style="text-align:center;">
+                <p class="muted" style="margin:0 0 8px;">該当する相手・グループが見つかりません。</p>
+                ${state.activeTopTab === "category" ? `<button class="small primary" data-action="open-category-manager">⚙️ カテゴリ管理・追加</button>` : ""}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      function renderCategoryToolbar() {
+        const directs = getDirectRooms();
+        const uncategorizedCount = directs.filter((r) => !r.categoryId).length;
+
+        return `
+          <div class="category-toolbar">
+            <div class="section-top">
+              <strong style="font-size:14px;">📂 カテゴリ分類</strong>
+              <span class="muted">1対1の個人を関係性別に整理</span>
+            </div>
+            <div class="category-select-row">
+              <select id="category-filter-select" aria-label="カテゴリ分類">
+                <option value="all" ${state.selectedCategoryId === "all" ? "selected" : ""}>
+                  すべて（1対1・${directs.length}人）
+                </option>
+                ${state.categories.map((cat) => {
+                  const count = directs.filter((r) => r.categoryId === cat.id).length;
+                  return `
+                    <option value="${escapeHtml(cat.id)}" ${state.selectedCategoryId === cat.id ? "selected" : ""}>
+                      ${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}（${count}人）
+                    </option>
+                  `;
+                }).join("")}
+                <option value="uncategorized" ${state.selectedCategoryId === "uncategorized" ? "selected" : ""}>
+                  📁 未分類（${uncategorizedCount}人）
+                </option>
+              </select>
+              <button class="small" data-action="open-category-manager">⚙️ 管理・作成</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderBulkBar() {
+        const count = state.selectedRoomIds.length;
+        return `
+          <div class="card-soft stack">
+            <div class="section-top">
+              <strong>選択中：${count}人</strong>
+              <div class="row-gap">
+                <button class="small" data-action="bulk-select-all">全選択</button>
+                <button class="small" data-action="bulk-clear">解除</button>
+              </div>
+            </div>
+            <div class="row-gap">
+              <select id="bulk-target-category" style="flex:1 1 160px;">
+                <option value="">📁 未分類にする</option>
+                ${state.categories.map((cat) => `
+                  <option value="${escapeHtml(cat.id)}">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</option>
+                `).join("")}
+              </select>
+              <button class="small primary" data-action="bulk-apply-confirm" ${count === 0 ? "disabled" : ""}>
+                一括分類を確認
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderRoomRow(room) {
+        const cat = room.type === "direct" ? getCategoryById(room.categoryId) : null;
+        const sortedMsgs = [...(room.messages || [])].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const latestMsg = sortedMsgs[0];
+        const preview = latestMsg ? `${latestMsg.sender}: ${latestMsg.text}` : "メッセージはまだありません";
+        const isChecked = state.selectedRoomIds.includes(room.id);
+        const showCheckbox = state.activeTopTab === "category" && state.bulkSelectMode && room.type === "direct";
+
+        return `
+          <div class="room-item">
+            ${showCheckbox ? `
+              <input type="checkbox" ${isChecked ? "checked" : ""} data-bulk-check="${escapeHtml(room.id)}" style="width:18px; height:18px; flex-shrink:0;" />
+            ` : ""}
+            <div class="room-avatar">${escapeHtml(room.emoji)}</div>
+            <div class="room-main" data-open-room="${escapeHtml(room.id)}">
+              <div class="room-title-row">
+                <span class="room-name">${highlightText(room.title, state.listSearchQuery)}</span>
+                <span class="room-time">${escapeHtml(room.lastTime || "")}</span>
+              </div>
+              <div class="room-meta">
+                ${room.type === "group"
+                  ? `<span class="tag group">👥 グループ（${room.members.length}人）</span>`
+                  : `<span class="tag">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</span>`
+                }
+              </div>
+              <div class="room-preview">${highlightText(preview, state.listSearchQuery)}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderRoomDetail(room) {
+        const cat = room.type === "direct" ? getCategoryById(room.categoryId) : null;
+
+        return `
+          <div class="card stack">
+            <div class="section-top">
+              <div>
+                <div style="font-weight:700; font-size:16px;">${escapeHtml(room.emoji)} ${escapeHtml(room.title)}</div>
+                <div class="muted">
+                  ${room.type === "group"
+                    ? `参加メンバー：${room.members.join("、")}`
+                    : `関係性カテゴリ：${cat.emoji} ${cat.name}`
+                  }
+                </div>
+              </div>
+              ${room.type === "direct" ? `
+                <button class="small" data-action="change-single-category" data-room-id="${escapeHtml(room.id)}">
+                  カテゴリ変更
+                </button>
+              ` : ""}
+            </div>
+
+            <div class="sub-nav">
+              <button class="${state.activeRoomSubTab === "talk" ? "active" : ""}" data-sub-tab="talk">💬 トーク</button>
+              <button class="${state.activeRoomSubTab === "album" ? "active" : ""}" data-sub-tab="album">🖼️ アルバム（${room.albums.length}）</button>
+              <button class="${state.activeRoomSubTab === "event" ? "active" : ""}" data-sub-tab="event">📅 日程・投票</button>
+              ${room.type === "group" ? `
+                <button class="${state.activeRoomSubTab === "roster" ? "active" : ""}" data-sub-tab="roster">👥 名簿（${room.members.length}）</button>
+              ` : ""}
+            </div>
+
+            ${state.activeRoomSubTab === "talk" ? renderTalkTab(room) : ""}
+            ${state.activeRoomSubTab === "album" ? renderAlbumTab(room) : ""}
+            ${state.activeRoomSubTab === "event" ? renderEventTab(room) : ""}
+            ${state.activeRoomSubTab === "roster" && room.type === "group" ? renderRosterTab(room) : ""}
+          </div>
+        `;
+      }
+
+      function renderTalkTab(room) {
+        const q = (state.talkSearchQuery || "").trim().toLowerCase();
+        const ordered = [...(room.messages || [])].sort((a, b) => {
+          const diff = (b.createdAt || 0) - (a.createdAt || 0);
+          return state.talkSortOrder === "newest" ? diff : -diff;
+        });
+
+        const visibleMessages = q
+          ? ordered.filter((m) => {
+              const hitText = (m.text || "").toLowerCase().includes(q);
+              const hitSender = (m.sender || "").toLowerCase().includes(q);
+              const hitPhoto = (m.photo || "").toLowerCase().includes(q);
+              const hitStamp = m.stamp && (m.stamp.caption || "").toLowerCase().includes(q);
+              return hitText || hitSender || hitPhoto || hitStamp;
+            })
+          : ordered;
+
+        const selectedStamp = state.selectedStampId
+          ? state.stamps.find((s) => s.id === state.selectedStampId)
+          : null;
+
+        return `
+          <div class="stack">
+            <div class="card-soft stack">
+              <div class="section-top">
+                <strong style="font-size:13px;">メッセージ・自作スタンプ送信</strong>
+                <button class="small ${state.stampPickerOpen ? "accent" : ""}" data-action="toggle-stamp-picker">
+                  😊 スタンプ${state.stampPickerOpen ? "を閉じる" : `（${state.stamps.length}個）`}
+                </button>
+              </div>
+
+              ${state.stampPickerOpen ? `
+                <div class="stamp-tray">
+                  <div class="section-top">
+                    <span style="font-size:12px; font-weight:700;">スタンプを選んで送信</span>
+                    <button class="small primary" data-action="open-create-stamp">＋ 自作スタンプ作成</button>
+                  </div>
+
+                  <div class="stamp-grid">
+                    ${state.stamps.map((st) => {
+                      const isSel = state.selectedStampId === st.id;
+                      return `
+                        <div class="stamp-tile ${isSel ? "selected" : ""}" style="background:${escapeHtml(st.bgColor)};" data-select-stamp="${escapeHtml(st.id)}">
+                          ${st.isCustom ? `<button class="stamp-del-btn" title="削除" data-delete-stamp="${escapeHtml(st.id)}">✕</button>` : ""}
+                          <div class="stamp-tile-emoji">${escapeHtml(st.emoji)}</div>
+                          <div class="stamp-tile-caption">${escapeHtml(st.caption)}</div>
+                        </div>
+                      `;
+                    }).join("")}
+                  </div>
+
+                  ${selectedStamp ? `
+                    <div class="card-soft section-top" style="background:#f8fafc;">
+                      <div class="row-gap">
+                        <span style="font-size:24px;">${escapeHtml(selectedStamp.emoji)}</span>
+                        <div>
+                          <div style="font-size:13px; font-weight:700;">選択中：${escapeHtml(selectedStamp.caption)}</div>
+                          <div class="muted" style="font-size:11px;">誤送信防止のためボタンを押すと送信されます</div>
+                        </div>
+                      </div>
+                      <button class="primary small" data-action="send-selected-stamp" data-room-id="${escapeHtml(room.id)}">
+                        このスタンプを送る
+                      </button>
+                    </div>
+                  ` : `<div class="muted" style="font-size:12px;">スタンプをタップして選ぶと、下に送信ボタンが出ます。</div>`}
+                </div>
+              ` : ""}
+
+              <input id="talk-text-input" type="text" placeholder="メッセージを入力..." />
+              <div class="row-gap">
+                <input id="talk-photo-input" type="text" placeholder="写真タイトル（任意・例：集合場所の様子.jpg）" style="flex:1 1 180px;" />
+                <button class="small" data-action="add-photo-to-album" data-room-id="${escapeHtml(room.id)}">アルバムにも保存</button>
+              </div>
+              <button class="primary" data-action="prepare-send-message" data-room-id="${escapeHtml(room.id)}">
+                送信内容を確認する
+              </button>
+            </div>
+
+            <div class="search-bar-row">
+              <input id="talk-search-input" type="search" value="${escapeHtml(state.talkSearchQuery)}" placeholder="🔍 トーク内を検索（本文・送信者・スタンプ・写真）" />
+              ${state.talkSearchQuery ? `<button class="small" data-action="clear-talk-search">解除</button>` : ""}
+              <button class="small" data-action="toggle-talk-sort" title="表示順を切り替え">
+                ${state.talkSortOrder === "newest" ? "↓ 新しい順" : "↑ 古い順"}
+              </button>
+            </div>
+
+            ${q ? `
+              <div class="muted" style="font-size:12px;">
+                検索結果：<strong>${visibleMessages.length}件</strong> ヒット（キーワード「${escapeHtml(state.talkSearchQuery)}」）
+              </div>
+            ` : ""}
+
+            <div class="message-list">
+              ${visibleMessages.length ? visibleMessages.map((m) => {
+                const isMe = m.sender === "山縣 数弘";
+                return `
+                  <div class="msg-bubble ${isMe ? "me" : ""}">
+                    <div class="msg-sender">${highlightText(m.sender, state.talkSearchQuery)}・${escapeHtml(m.time)}</div>
+                    ${m.stamp ? `
+                      <div class="stamp-card" style="background:${escapeHtml(m.stamp.bgColor || "#e0f2fe")};">
+                        <div class="stamp-card-emoji">${escapeHtml(m.stamp.emoji)}</div>
+                        <div class="stamp-card-caption">${highlightText(m.stamp.caption, state.talkSearchQuery)}</div>
+                      </div>
+                    ` : `
+                      <div>${highlightText(m.text, state.talkSearchQuery)}</div>
+                    `}
+                    ${m.photo ? `<div class="msg-photo">📷 写真添付：${highlightText(m.photo, state.talkSearchQuery)}</div>` : ""}
+                  </div>
+                `;
+              }).join("") : `
+                <div class="card-soft" style="text-align:center;">
+                  <span class="muted">該当するメッセージはありません。</span>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAlbumTab(room) {
+        return `
+          <div class="stack">
+            <div class="section-top">
+              <strong style="font-size:14px;">共有アルバム</strong>
+              <button class="small primary" data-action="open-add-album" data-room-id="${escapeHtml(room.id)}">＋ 写真を追加</button>
+            </div>
+            ${room.albums.length ? `
+              <div class="album-grid">
+                ${room.albums.map((a) => `
+                  <div class="album-tile">
+                    <div class="album-thumb">${escapeHtml(a.emoji || "🖼️")}</div>
+                    <div style="font-weight:700; font-size:13px;">${escapeHtml(a.title)}</div>
+                    <div class="muted" style="font-size:12px;">${escapeHtml(a.caption)}</div>
+                    <div class="muted" style="font-size:11px;">${escapeHtml(a.date)}</div>
+                  </div>
+                `).join("")}
+              </div>
+            ` : `<p class="muted" style="margin:0;">まだアルバム写真はありません。「＋ 写真を追加」から追加できます。</p>`}
+          </div>
+        `;
+      }
+
+      function renderEventTab(room) {
+        return `
+          <div class="stack">
+            <div class="row-gap">
+              <button class="small primary" data-action="open-new-poll" data-room-id="${escapeHtml(room.id)}">＋ 投票を作成</button>
+              <button class="small" data-action="open-new-schedule" data-room-id="${escapeHtml(room.id)}">＋ 日程調整（◯△✕）を作成</button>
+            </div>
+
+            ${room.polls.map((poll) => `
+              <div class="card-soft stack">
+                <div style="font-weight:700;">🗳️ ${escapeHtml(poll.question)}</div>
+                ${poll.options.map((opt, idx) => {
+                  const voted = opt.votes.includes("山縣 数弘");
+                  return `
+                    <div class="section-top" style="background:#fff; padding:8px 10px; border-radius:9px; border:1px solid var(--border);">
+                      <div>
+                        <div style="font-size:13px; font-weight:600;">${escapeHtml(opt.label)}</div>
+                        <div class="muted" style="font-size:11px;">投票（${opt.votes.length}票）：${opt.votes.join("、") || "まだなし"}</div>
+                      </div>
+                      <button class="small ${voted ? "accent" : ""}" data-action="toggle-vote" data-room-id="${escapeHtml(room.id)}" data-poll-id="${escapeHtml(poll.id)}" data-opt-idx="${idx}">
+                        ${voted ? "投票済み" : "投票"}
+                      </button>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            `).join("")}
+
+            ${room.schedules.map((sch) => `
+              <div class="card-soft stack">
+                <div style="font-weight:700;">📅 ${escapeHtml(sch.title)}</div>
+                ${sch.candidates.map((cand, cIdx) => {
+                  const myMark = cand.replies["山縣 数弘"] || "未回答";
+                  return `
+                    <div class="card" style="padding:10px; box-shadow:none;">
+                      <div style="font-weight:600; font-size:13px; margin-bottom:6px;">${escapeHtml(cand.slot)}</div>
+                      <div class="row-gap" style="margin-bottom:6px;">
+                        ${["◯", "△", "✕"].map((mark) => `
+                          <button class="small ${myMark === mark ? "primary" : ""}" data-action="set-schedule-mark" data-room-id="${escapeHtml(room.id)}" data-sch-id="${escapeHtml(sch.id)}" data-cand-idx="${cIdx}" data-mark="${mark}">
+                            ${mark}
+                          </button>
+                        `).join("")}
+                      </div>
+                      <div class="muted" style="font-size:11px;">
+                        回答状況：${Object.entries(cand.replies).map(([k, v]) => `${k}:${v}`).join(" / ")}
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      function renderRosterTab(room) {
+        return `
+          <div class="stack">
+            <div class="section-top">
+              <strong style="font-size:14px;">グループ名簿（${room.members.length}人）</strong>
+              <button class="small primary" data-action="open-cc-from-group" data-room-id="${escapeHtml(room.id)}">
+                ✉️ メンバーを選んで個別送信（CC風）
+              </button>
+            </div>
+            ${room.members.map((member) => `
+              <div class="card-soft section-top">
+                <span style="font-weight:600; font-size:14px;">👤 ${escapeHtml(member)}</span>
+                <span class="tag">参加中</span>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      function renderModal(modal) {
+        if (modal.type === "create-stamp") {
+          const draftEmoji = modal.emoji || "🎉";
+          const draftCaption = modal.caption || "ナイス！";
+          const draftBg = modal.bgColor || STAMP_COLORS[0].hex;
+          const activeEmojiCat = modal.emojiCategory || "all";
+          const paletteList = getPaletteEmojis(activeEmojiCat);
+
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <div class="section-top">
+                  <h3 class="section-heading">🎨 自作スタンプを作成</h3>
+                  <button class="small" data-action="close-modal">閉じる</button>
+                </div>
+
+                <div class="card-soft" style="text-align:center;">
+                  <div class="muted" style="font-size:12px; margin-bottom:6px;">仕上がりプレビュー（選択中：${escapeHtml(draftEmoji)}）</div>
+                  <div class="stamp-card" style="background:${escapeHtml(draftBg)}; min-width:136px;">
+                    <div class="stamp-card-emoji">${escapeHtml(draftEmoji)}</div>
+                    <div class="stamp-card-caption">${escapeHtml(draftCaption || "一言セリフ")}</div>
+                  </div>
+                </div>
+
+                <div class="stack">
+                  <div class="section-top">
+                    <label style="font-size:13px; font-weight:700;">1. 画面の絵文字をタップして選ぶ（全48種）</label>
+                  </div>
+
+                  <div class="emoji-cat-tabs">
+                    <button type="button" class="${activeEmojiCat === "all" ? "active" : ""}" data-emoji-cat="all">すべて（48）</button>
+                    ${EMOJI_CATEGORIES.map((c) => `
+                      <button type="button" class="${activeEmojiCat === c.id ? "active" : ""}" data-emoji-cat="${escapeHtml(c.id)}">${escapeHtml(c.label)}</button>
+                    `).join("")}
+                  </div>
+
+                  <div class="emoji-palette-grid" role="group" aria-label="絵文字パレット">
+                    ${paletteList.map((em) => `
+                      <button type="button" class="emoji-pick-btn ${draftEmoji === em ? "active" : ""}" data-stamp-emoji-pick="${escapeHtml(em)}" title="${escapeHtml(em)}">${escapeHtml(em)}</button>
+                    `).join("")}
+                  </div>
+
+                  <label style="font-size:13px; font-weight:700;">2. 一言セリフ（12文字以内がおすすめ）</label>
+                  <input id="custom-stamp-caption" type="text" maxlength="14" value="${escapeHtml(draftCaption)}" placeholder="例：了解でーす、集合場所着いた" />
+
+                  <label style="font-size:13px; font-weight:700;">3. 背景色を選ぶ</label>
+                  <div class="swatch-row">
+                    ${STAMP_COLORS.map((c) => `
+                      <button type="button" class="swatch-btn ${draftBg === c.hex ? "active" : ""}" style="background:${c.hex};" title="${c.name}" data-stamp-color-pick="${c.hex}"></button>
+                    `).join("")}
+                  </div>
+                </div>
+
+                <div class="row-gap">
+                  <button class="primary" style="flex:1;" data-action="save-custom-stamp">スタンプ帳に追加する</button>
+                  <button data-action="close-modal">キャンセル</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (modal.type === "category-manager") {
+          const directs = getDirectRooms();
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <div class="section-top">
+                  <h3 class="section-heading">⚙️ カテゴリ管理・作成</h3>
+                  <button class="small" data-action="close-modal">閉じる</button>
+                </div>
+
+                <div class="card-soft stack">
+                  <div style="font-weight:700; font-size:14px;">新しいカテゴリを作成</div>
+                  <div class="row-gap">
+                    <input id="new-cat-emoji" type="text" value="🌿" style="width:68px; text-align:center;" placeholder="絵文字" />
+                    <input id="new-cat-name" type="text" placeholder="例：探鳥仲間、キャンプ、親戚" style="flex:1;" />
+                  </div>
+                  <p class="muted" style="margin:0;">
+                    作成すると続けて1対1の個人一覧が開き、複数選択してそのまま追加できます。
+                  </p>
+                  <button class="primary" data-action="create-category-and-pick">
+                    作成して相手を選ぶ（複数選択）
+                  </button>
+                </div>
+
+                <div class="stack">
+                  <div style="font-weight:700; font-size:14px;">登録済みカテゴリ</div>
+                  ${state.categories.map((cat) => {
+                    const count = directs.filter((r) => r.categoryId === cat.id).length;
+                    return `
+                      <div class="card-soft section-top">
+                        <div>
+                          <strong>${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</strong>
+                          <span class="muted">（${count}人）</span>
+                        </div>
+                        <div class="row-gap">
+                          <button class="small" data-action="open-assign-to-category" data-cat-id="${escapeHtml(cat.id)}">相手を追加</button>
+                          <button class="small danger" data-action="confirm-delete-category" data-cat-id="${escapeHtml(cat.id)}">削除</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (modal.type === "pick-members-for-category") {
+          const targetCat = getCategoryById(modal.categoryId);
+          const directs = getDirectRooms();
+          const selectedSet = new Set(modal.selectedIds || []);
+
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <div class="section-top">
+                  <div>
+                    <h3 class="section-heading">${escapeHtml(targetCat.emoji)} ${escapeHtml(targetCat.name)} に追加</h3>
+                    <div class="muted">複数選択してまとめてこのカテゴリへ割り当てます</div>
+                  </div>
+                  <button class="small" data-action="close-modal">閉じる</button>
+                </div>
+
+                <div class="section-top">
+                  <strong>選択中：${selectedSet.size}人</strong>
+                  <div class="row-gap">
+                    <button class="small" data-action="pick-modal-select-all">全員選択</button>
+                    <button class="small" data-action="pick-modal-clear">選択解除</button>
+                  </div>
+                </div>
+
+                <div class="stack" style="max-height:280px; overflow-y:auto;">
+                  ${directs.map((room) => {
+                    const currentCat = getCategoryById(room.categoryId);
+                    const checked = selectedSet.has(room.id);
+                    return `
+                      <label class="check-row">
+                        <input type="checkbox" ${checked ? "checked" : ""} data-pick-member-id="${escapeHtml(room.id)}" />
+                        <span style="font-size:18px;">${escapeHtml(room.emoji)}</span>
+                        <div style="flex:1; min-width:0;">
+                          <div style="font-weight:700; font-size:14px;">${escapeHtml(room.title)}</div>
+                          <div class="muted" style="font-size:11px;">現在：${escapeHtml(currentCat.emoji)} ${escapeHtml(currentCat.name)}</div>
+                        </div>
+                      </label>
+                    `;
+                  }).join("")}
+                </div>
+
+                <div class="row-gap">
+                  <button class="primary" style="flex:1;" data-action="apply-pick-members-for-category">
+                    選択した${selectedSet.size}人を${escapeHtml(targetCat.name)}に追加
+                  </button>
+                  <button data-action="close-modal">あとで</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (modal.type === "delete-category-confirm") {
+          const cat = getCategoryById(modal.categoryId);
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <h3 class="section-heading">🗑️ カテゴリ「${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}」を削除しますか？</h3>
+                <p class="muted" style="margin:0;">
+                  削除されるのは<strong>カテゴリ分類ラベルのみ</strong>です。所属していた個人の連絡先や過去のメッセージ・写真・アルバムは消えず、「📁 未分類」へ自動で移動します。
+                </p>
+                <div class="row-gap">
+                  <button class="danger" style="flex:1;" data-action="execute-delete-category" data-cat-id="${escapeHtml(cat.id)}">
+                    カテゴリを削除する（相手は残す）
+                  </button>
+                  <button data-action="close-modal">キャンセル</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (modal.type === "bulk-category-confirm") {
+          const targetCat = modal.targetCategoryId ? getCategoryById(modal.targetCategoryId) : { emoji: "📁", name: "未分類" };
+          const targetRooms = state.rooms.filter((r) => modal.roomIds.includes(r.id));
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <h3 class="section-heading">☑️ 一括分類の確認</h3>
+                <p style="margin:0; font-size:14px;">
+                  選択した<strong>${targetRooms.length}人</strong>を <strong>${escapeHtml(targetCat.emoji)} ${escapeHtml(targetCat.name)}</strong> に移動します。過去のトーク履歴や写真はそのまま残ります。
+                </p>
+                <div class="card-soft" style="font-size:13px;">
+                  対象：${targetRooms.map((r) => escapeHtml(r.title)).join("、")}
+                </div>
+                <div class="row-gap">
+                  <button class="primary" style="flex:1;" data-action="execute-bulk-category">一括分類を実行</button>
+                  <button data-action="close-modal">キャンセル</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (modal.type === "single-category") {
+          const room = state.rooms.find((r) => r.id === modal.roomId);
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <h3 class="section-heading">${escapeHtml(room.title)} のカテゴリ変更</h3>
+                <select id="single-cat-select">
+                  <option value="" ${!room.categoryId ? "selected" : ""}>📁 未分類</option>
+                  ${state.categories.map((cat) => `
+                    <option value="${escapeHtml(cat.id)}" ${room.categoryId === cat.id ? "selected" : ""}>
+                      ${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}
+                    </option>
+                  `).join("")}
+                </select>
+                <div class="row-gap">
+                  <button class="primary" style="flex:1;" data-action="save-single-category" data-room-id="${escapeHtml(room.id)}">保存する</button>
+                  <button data-action="close-modal">キャンセル</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (modal.type === "new-room") {
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <h3 class="section-heading">＋ 新規追加（1対1 または グループ）</h3>
+                <label style="font-size:13px; font-weight:700;">種別</label>
+                <select id="new-room-type">
+                  <option value="direct">個人（1対1）</option>
+                  <option value="group">グループ</option>
+                </select>
+                <label style="font-size:13px; font-weight:700;">名前（相手の名前 または グループ名）</label>
+                <input id="new-room-title" type="text" placeholder="例：山田 花子 / 週末ウォーキング" />
+                <label style="font-size:13px; font-weight:700;">1対1の場合のカテゴリ</label>
+                <select id="new-room-cat">
+                  <option value="">📁 未分類</option>
+                  ${state.categories.map((cat) => `
+                    <option value="${escapeHtml(cat.id)}">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</option>
+                  `).join("")}
+                </select>
+                <div class="row-gap">
+                  <button class="primary" style="flex:1;" data-action="create-room">追加する</button>
+                  <button data-action="close-modal">キャンセル</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (modal.type === "cc-bulk-send") {
+          const directs = getDirectRooms();
+          const selected = new Set(modal.selectedIds || []);
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <h3 class="section-heading">✉️ 宛先を選んで個別一斉送信（CC/BCC風）</h3>
+                <p class="muted" style="margin:0;">
+                  選んだ相手それぞれの1対1トークへ個別に配信します（宛先同士はお互いに見えません）。
+                </p>
+                <div class="stack" style="max-height:180px; overflow-y:auto;">
+                  ${directs.map((r) => {
+                    const cat = getCategoryById(r.categoryId);
+                    return `
+                      <label class="check-row">
+                        <input type="checkbox" ${selected.has(r.id) ? "checked" : ""} data-cc-room-id="${escapeHtml(r.id)}" />
+                        <span>${escapeHtml(r.emoji)} <strong>${escapeHtml(r.title)}</strong></span>
+                        <span class="tag">${escapeHtml(cat.name)}</span>
+                      </label>
+                    `;
+                  }).join("")}
+                </div>
+                <textarea id="cc-message-text" rows="3" placeholder="一斉送信するメッセージを入力...">${escapeHtml(modal.draftText || "")}</textarea>
+                <div class="row-gap">
+                  <button class="primary" style="flex:1;" data-action="confirm-cc-send">送信前確認へ進む（${selected.size}人）</button>
+                  <button data-action="close-modal">閉じる</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (modal.type === "cc-confirm") {
+          const names = state.rooms
+            .filter((r) => modal.roomIds.includes(r.id))
+            .map((r) => r.title);
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <h3 class="section-heading">⚠️ 誤送信防止：最終送信確認</h3>
+                <div class="card-soft stack">
+                  <div style="font-size:13px;"><strong>送信先（${names.length}人・個別配信）：</strong>${names.join("、")}</div>
+                  <div style="font-size:14px; background:#fff; padding:10px; border-radius:8px; border:1px solid var(--border);">${escapeHtml(modal.text)}</div>
+                </div>
+                <div class="row-gap">
+                  <button class="accent" style="flex:1;" data-action="execute-cc-send">この内容で送信する</button>
+                  <button data-action="close-modal">戻る</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (modal.type === "send-message-confirm") {
+          const room = state.rooms.find((r) => r.id === modal.roomId);
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <h3 class="section-heading">送信前の確認</h3>
+                <p class="muted" style="margin:0;">送信先：<strong>${escapeHtml(room.title)}</strong></p>
+                <div class="card-soft">
+                  <div>${escapeHtml(modal.text)}</div>
+                  ${modal.photo ? `<div class="muted" style="margin-top:6px;">📷 添付：${escapeHtml(modal.photo)}</div>` : ""}
+                </div>
+                <div class="row-gap">
+                  <button class="primary" style="flex:1;" data-action="execute-send-message">送信する</button>
+                  <button data-action="close-modal">修正する</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (modal.type === "add-album") {
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <h3 class="section-heading">🖼️ アルバムに写真を追加</h3>
+                <input id="album-title-input" type="text" placeholder="写真のタイトル（例：朝の観察記録）" />
+                <input id="album-caption-input" type="text" placeholder="ひとことメモ" />
+                <div class="row-gap">
+                  <button class="primary" style="flex:1;" data-action="save-album" data-room-id="${escapeHtml(modal.roomId)}">追加する</button>
+                  <button data-action="close-modal">キャンセル</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (modal.type === "new-poll") {
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <h3 class="section-heading">🗳️ 新しい投票を作成</h3>
+                <input id="poll-question-input" type="text" placeholder="質問（例：次の集合場所はどこにする？）" />
+                <input id="poll-opt1-input" type="text" placeholder="選択肢1" value="東口駐車場" />
+                <input id="poll-opt2-input" type="text" placeholder="選択肢2" value="ビジターセンター前" />
+                <div class="row-gap">
+                  <button class="primary" style="flex:1;" data-action="save-poll" data-room-id="${escapeHtml(modal.roomId)}">作成する</button>
+                  <button data-action="close-modal">キャンセル</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (modal.type === "new-schedule") {
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <h3 class="section-heading">📅 日程調整（◯△✕）を作成</h3>
+                <input id="sch-title-input" type="text" placeholder="予定名（例：早朝ハイク）" />
+                <input id="sch-slot1-input" type="text" placeholder="候補日1" value="12/20（日）07:00〜" />
+                <input id="sch-slot2-input" type="text" placeholder="候補日2" value="12/27（日）07:00〜" />
+                <div class="row-gap">
+                  <button class="primary" style="flex:1;" data-action="save-schedule" data-room-id="${escapeHtml(modal.roomId)}">作成する</button>
+                  <button data-action="close-modal">キャンセル</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (modal.type === "ip-call") {
+          const room = state.rooms.find((r) => r.id === modal.roomId);
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <div class="call-box">
+                  <div style="font-size:42px;">${escapeHtml(room.emoji)}</div>
+                  <div style="font-size:18px; font-weight:700;">${escapeHtml(room.title)}</div>
+                  <div style="font-size:13px; opacity:0.85;">1対1 音声通話（シミュレーション）</div>
+                  <button class="danger" data-action="close-modal">📞 通話を終了する</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        return "";
+      }
+
+      function bindAuthEvents() {
+        document.querySelectorAll("[data-auth]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const action = btn.getAttribute("data-auth");
+            if (action === "send-otp") {
+              const emailEl = document.getElementById("auth-email");
+              const val = (emailEl ? emailEl.value : "").trim();
+              if (!val) {
+                showToast("メールアドレスを入力してください。");
+                return;
+              }
+              state.auth.email = val;
+              state.auth.pendingOtp = "482910";
+              state.auth.step = "otp";
+              saveState();
+              render();
+            } else if (action === "fill-otp") {
+              const otpInput = document.getElementById("auth-otp-input");
+              if (otpInput) otpInput.value = state.auth.pendingOtp || "482910";
+            } else if (action === "verify-otp") {
+              const otpInput = document.getElementById("auth-otp-input");
+              const code = (otpInput ? otpInput.value : "").trim();
+              if (code !== (state.auth.pendingOtp || "482910")) {
+                showToast("コードが一致しません。デモ用ボタンを使うか 482910 を入力してください。");
+                return;
+              }
+              state.auth.step = "passkey";
+              saveState();
+              render();
+            } else if (action === "register-passkey") {
+              state.auth.hasPasskey = true;
+              state.auth.isLoggedIn = true;
+              state.auth.step = "biometric_login";
+              saveState();
+              showToast("生体認証パスキーを登録して入室しました。");
+            } else if (action === "biometric-enter") {
+              state.auth.isLoggedIn = true;
+              saveState();
+              showToast("生体認証で入室しました。");
+            } else if (action === "go-biometric") {
+              state.auth.step = "biometric_login";
+              saveState();
+              render();
+            } else if (action === "switch-to-otp" || action === "back-email") {
+              state.auth.step = "email";
+              saveState();
+              render();
+            }
+          });
+        });
+      }
+
+      function bindMainEvents(activeRoom) {
+        const backdrop = document.querySelector("[data-modal-backdrop]");
+        if (backdrop) {
+          backdrop.addEventListener("click", () => {
+            state.modal = null;
+            render();
+          });
+        }
+
+        document.querySelectorAll("[data-top-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.activeTopTab = btn.getAttribute("data-top-tab");
+            state.bulkSelectMode = false;
+            state.selectedRoomIds = [];
+            saveState();
+            render();
+          });
+        });
+
+        const listSearchInput = document.getElementById("list-search-input");
+        if (listSearchInput) {
+          listSearchInput.addEventListener("input", () => {
+            const pos = listSearchInput.selectionStart;
+            state.listSearchQuery = listSearchInput.value;
+            render();
+            const nextEl = document.getElementById("list-search-input");
+            if (nextEl) {
+              nextEl.focus();
+              if (typeof pos === "number") nextEl.setSelectionRange(pos, pos);
+            }
+          });
+        }
+
+        const talkSearchInput = document.getElementById("talk-search-input");
+        if (talkSearchInput) {
+          talkSearchInput.addEventListener("input", () => {
+            const pos = talkSearchInput.selectionStart;
+            state.talkSearchQuery = talkSearchInput.value;
+            render();
+            const nextEl = document.getElementById("talk-search-input");
+            if (nextEl) {
+              nextEl.focus();
+              if (typeof pos === "number") nextEl.setSelectionRange(pos, pos);
+            }
+          });
+        }
+
+        const catSelect = document.getElementById("category-filter-select");
+        if (catSelect) {
+          catSelect.addEventListener("change", () => {
+            state.selectedCategoryId = catSelect.value;
+            state.selectedRoomIds = [];
+            saveState();
+            render();
+          });
+        }
+
+        document.querySelectorAll("[data-open-room]").forEach((el) => {
+          el.addEventListener("click", () => {
+            state.activeRoomId = el.getAttribute("data-open-room");
+            state.activeRoomSubTab = "talk";
+            state.talkSearchQuery = "";
+            state.stampPickerOpen = false;
+            state.selectedStampId = null;
+            saveState();
+            render();
+          });
+        });
+
+        document.querySelectorAll("[data-select-stamp]").forEach((tile) => {
+          tile.addEventListener("click", () => {
+            state.selectedStampId = tile.getAttribute("data-select-stamp");
+            render();
+          });
+        });
+
+        document.querySelectorAll("[data-delete-stamp]").forEach((delBtn) => {
+          delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const sid = delBtn.getAttribute("data-delete-stamp");
+            state.stamps = state.stamps.filter((s) => s.id !== sid);
+            if (state.selectedStampId === sid) state.selectedStampId = null;
+            saveState();
+            showToast("自作スタンプを削除しました。");
+          });
+        });
+
+        document.querySelectorAll("[data-emoji-cat]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (!state.modal || state.modal.type !== "create-stamp") return;
+            state.modal.emojiCategory = btn.getAttribute("data-emoji-cat");
+            render();
+          });
+        });
+
+        document.querySelectorAll("[data-stamp-emoji-pick]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (!state.modal || state.modal.type !== "create-stamp") return;
+            state.modal.emoji = btn.getAttribute("data-stamp-emoji-pick");
+            render();
+          });
+        });
+
+        const customCaptionInput = document.getElementById("custom-stamp-caption");
+        if (customCaptionInput) {
+          customCaptionInput.addEventListener("input", () => {
+            if (!state.modal || state.modal.type !== "create-stamp") return;
+            const pos = customCaptionInput.selectionStart;
+            state.modal.caption = customCaptionInput.value;
+            render();
+            const el = document.getElementById("custom-stamp-caption");
+            if (el) {
+              el.focus();
+              if (typeof pos === "number") el.setSelectionRange(pos, pos);
+            }
+          });
+        }
+
+        document.querySelectorAll("[data-stamp-color-pick]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (!state.modal || state.modal.type !== "create-stamp") return;
+            state.modal.bgColor = btn.getAttribute("data-stamp-color-pick");
+            render();
+          });
+        });
+
+        document.querySelectorAll("[data-bulk-check]").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            const rid = cb.getAttribute("data-bulk-check");
+            if (cb.checked) {
+              if (!state.selectedRoomIds.includes(rid)) state.selectedRoomIds.push(rid);
+            } else {
+              state.selectedRoomIds = state.selectedRoomIds.filter((id) => id !== rid);
+            }
+            render();
+          });
+        });
+
+        document.querySelectorAll("[data-pick-member-id]").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            if (!state.modal || state.modal.type !== "pick-members-for-category") return;
+            const mid = cb.getAttribute("data-pick-member-id");
+            const set = new Set(state.modal.selectedIds || []);
+            if (cb.checked) set.add(mid);
+            else set.delete(mid);
+            state.modal.selectedIds = Array.from(set);
+            render();
+          });
+        });
+
+        document.querySelectorAll("[data-cc-room-id]").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            if (!state.modal || state.modal.type !== "cc-bulk-send") return;
+            const rid = cb.getAttribute("data-cc-room-id");
+            const msgEl = document.getElementById("cc-message-text");
+            if (msgEl) state.modal.draftText = msgEl.value;
+            const set = new Set(state.modal.selectedIds || []);
+            if (cb.checked) set.add(rid);
+            else set.delete(rid);
+            state.modal.selectedIds = Array.from(set);
+            render();
+          });
+        });
+
+        document.querySelectorAll("[data-sub-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.activeRoomSubTab = btn.getAttribute("data-sub-tab");
+            saveState();
+            render();
+          });
+        });
+
+        document.querySelectorAll("[data-action]").forEach((btn) => {
+          btn.addEventListener("click", () => handleAction(btn, activeRoom));
+        });
+      }
+
+      function handleAction(btn, activeRoom) {
+        const action = btn.getAttribute("data-action");
+
+        if (action === "lock-app") {
+          state.auth.isLoggedIn = false;
+          state.auth.step = state.auth.hasPasskey ? "biometric_login" : "email";
+          state.activeRoomId = null;
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === "dismiss-banner") {
+          state.noticeBanner = "";
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === "back-to-list") {
+          state.activeRoomId = null;
+          state.talkSearchQuery = "";
+          state.stampPickerOpen = false;
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === "clear-list-search") {
+          state.listSearchQuery = "";
+          render();
+          return;
+        }
+
+        if (action === "clear-talk-search") {
+          state.talkSearchQuery = "";
+          render();
+          return;
+        }
+
+        if (action === "toggle-talk-sort") {
+          state.talkSortOrder = state.talkSortOrder === "newest" ? "oldest" : "newest";
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === "toggle-stamp-picker") {
+          state.stampPickerOpen = !state.stampPickerOpen;
+          render();
+          return;
+        }
+
+        if (action === "open-create-stamp") {
+          state.modal = {
+            type: "create-stamp",
+            emoji: "🎉",
+            caption: "ナイス！",
+            bgColor: STAMP_COLORS[0].hex,
+            emojiCategory: "all"
+          };
+          render();
+          return;
+        }
+
+        if (action === "save-custom-stamp") {
+          if (!state.modal || state.modal.type !== "create-stamp") return;
+          const emoji = (state.modal.emoji || "🎉").trim();
+          const caption = (state.modal.caption || "").trim();
+          const bgColor = state.modal.bgColor || STAMP_COLORS[0].hex;
+          if (!emoji || !caption) {
+            showToast("絵文字と一言セリフの両方を入力してください。");
+            return;
+          }
+          const newStamp = {
+            id: "st-custom-" + Date.now(),
+            emoji,
+            caption,
+            bgColor,
+            isCustom: true,
+            createdBy: "山縣 数弘"
+          };
+          state.stamps.unshift(newStamp);
+          state.selectedStampId = newStamp.id;
+          state.stampPickerOpen = true;
+          state.modal = null;
+          saveState();
+          showToast(`自作スタンプ「${emoji} ${caption}」を追加しました。`);
+          return;
+        }
+
+        if (action === "send-selected-stamp") {
+          const roomId = btn.getAttribute("data-room-id");
+          const room = state.rooms.find((r) => r.id === roomId);
+          const st = state.stamps.find((s) => s.id === state.selectedStampId);
+          if (!room || !st) {
+            showToast("送信するスタンプを選択してください。");
+            return;
+          }
+          const nowTs = Date.now();
+          const nowStr = formatNowTime();
+          room.messages.push({
+            id: "msg-" + nowTs,
+            sender: "山縣 数弘",
+            time: nowStr,
+            createdAt: nowTs,
+            text: `[スタンプ] ${st.caption}`,
+            photo: null,
+            stamp: {
+              emoji: st.emoji,
+              caption: st.caption,
+              bgColor: st.bgColor
+            }
+          });
+          room.lastTime = nowStr;
+          room.updatedAt = nowTs;
+          state.selectedStampId = null;
+          state.stampPickerOpen = false;
+          saveState();
+          showToast(`スタンプ「${st.emoji} ${st.caption}」を送信しました。`);
+          return;
+        }
+
+        if (action === "close-modal") {
+          state.modal = null;
+          render();
+          return;
+        }
+
+        if (action === "open-category-manager") {
+          state.modal = { type: "category-manager" };
+          render();
+          return;
+        }
+
+        if (action === "create-category-and-pick") {
+          const emojiEl = document.getElementById("new-cat-emoji");
+          const nameEl = document.getElementById("new-cat-name");
+          const emoji = ((emojiEl ? emojiEl.value : "") || "🌿").trim();
+          const name = (nameEl ? nameEl.value : "").trim();
+          if (!name) {
+            showToast("カテゴリ名を入力してください。");
+            return;
+          }
+          const newId = "cat-" + Date.now();
+          state.categories.push({ id: newId, emoji, name });
+          state.activeTopTab = "category";
+          state.selectedCategoryId = newId;
+          saveState();
+
+          state.modal = {
+            type: "pick-members-for-category",
+            categoryId: newId,
+            selectedIds: []
+          };
+          showToast(`カテゴリ「${emoji} ${name}」を作成しました。追加する相手を選んでください。`);
+          render();
+          return;
+        }
+
+        if (action === "open-assign-to-category") {
+          const catId = btn.getAttribute("data-cat-id");
+          const currentMemberIds = getDirectRooms()
+            .filter((r) => r.categoryId === catId)
+            .map((r) => r.id);
+          state.modal = {
+            type: "pick-members-for-category",
+            categoryId: catId,
+            selectedIds: currentMemberIds
+          };
+          render();
+          return;
+        }
+
+        if (action === "pick-modal-select-all") {
+          if (!state.modal || state.modal.type !== "pick-members-for-category") return;
+          state.modal.selectedIds = getDirectRooms().map((r) => r.id);
+          render();
+          return;
+        }
+
+        if (action === "pick-modal-clear") {
+          if (!state.modal || state.modal.type !== "pick-members-for-category") return;
+          state.modal.selectedIds = [];
+          render();
+          return;
+        }
+
+        if (action === "apply-pick-members-for-category") {
+          if (!state.modal || state.modal.type !== "pick-members-for-category") return;
+          const catId = state.modal.categoryId;
+          const cat = getCategoryById(catId);
+          const pickedSet = new Set(state.modal.selectedIds || []);
+
+          let addedCount = 0;
+          state.rooms.forEach((room) => {
+            if (room.type === "direct" && pickedSet.has(room.id) && room.categoryId !== catId) {
+              room.categoryId = catId;
+              addedCount += 1;
+            }
+          });
+
+          state.activeTopTab = "category";
+          state.selectedCategoryId = catId;
+          state.modal = null;
+          state.noticeBanner = `${cat.emoji} ${cat.name} に ${pickedSet.size}人を設定しました（新規追加 ${addedCount}人）。`;
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === "confirm-delete-category") {
+          state.modal = {
+            type: "delete-category-confirm",
+            categoryId: btn.getAttribute("data-cat-id")
+          };
+          render();
+          return;
+        }
+
+        if (action === "execute-delete-category") {
+          const catId = btn.getAttribute("data-cat-id");
+          const cat = getCategoryById(catId);
+          state.categories = state.categories.filter((c) => c.id !== catId);
+          state.rooms.forEach((r) => {
+            if (r.type === "direct" && r.categoryId === catId) {
+              r.categoryId = null;
+            }
+          });
+          if (state.selectedCategoryId === catId) {
+            state.selectedCategoryId = "all";
+          }
+          state.modal = null;
+          state.noticeBanner = `カテゴリ「${cat.emoji} ${cat.name}」を削除しました（個人の連絡先と履歴は未分類で保持されています）。`;
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === "toggle-bulk-mode") {
+          state.bulkSelectMode = !state.bulkSelectMode;
+          state.selectedRoomIds = [];
+          render();
+          return;
+        }
+
+        if (action === "bulk-select-all") {
+          state.selectedRoomIds = getFilteredRooms()
+            .filter((r) => r.type === "direct")
+            .map((r) => r.id);
+          render();
+          return;
+        }
+
+        if (action === "bulk-clear") {
+          state.selectedRoomIds = [];
+          render();
+          return;
+        }
+
+        if (action === "bulk-apply-confirm") {
+          const targetEl = document.getElementById("bulk-target-category");
+          const targetCategoryId = targetEl ? targetEl.value : "";
+          if (!state.selectedRoomIds.length) return;
+          state.modal = {
+            type: "bulk-category-confirm",
+            roomIds: [...state.selectedRoomIds],
+            targetCategoryId
+          };
+          render();
+          return;
+        }
+
+        if (action === "execute-bulk-category") {
+          if (!state.modal || state.modal.type !== "bulk-category-confirm") return;
+          const { roomIds, targetCategoryId } = state.modal;
+          const cat = targetCategoryId ? getCategoryById(targetCategoryId) : { emoji: "📁", name: "未分類" };
+          state.rooms.forEach((r) => {
+            if (roomIds.includes(r.id)) {
+              r.categoryId = targetCategoryId || null;
+            }
+          });
+          state.modal = null;
+          state.bulkSelectMode = false;
+          state.selectedRoomIds = [];
+          state.noticeBanner = `${roomIds.length}人を ${cat.emoji} ${cat.name} に一括分類しました。`;
+          saveState();
+          render();
+          return;
+        }
+
+        if (action === "change-single-category") {
+          state.modal = {
+            type: "single-category",
+            roomId: btn.getAttribute("data-room-id")
+          };
+          render();
+          return;
+        }
+
+        if (action === "save-single-category") {
+          const roomId = btn.getAttribute("data-room-id");
+          const sel = document.getElementById("single-cat-select");
+          const room = state.rooms.find((r) => r.id === roomId);
+          if (room && sel) {
+            room.categoryId = sel.value || null;
+          }
+          state.modal = null;
+          saveState();
+          showToast("カテゴリを更新しました。");
+          return;
+        }
+
+        if (action === "open-new-room") {
+          state.modal = { type: "new-room" };
+          render();
+          return;
+        }
+
+        if (action === "create-room") {
+          const typeEl = document.getElementById("new-room-type");
+          const titleEl = document.getElementById("new-room-title");
+          const catEl = document.getElementById("new-room-cat");
+          const type = typeEl ? typeEl.value : "direct";
+          const title = (titleEl ? titleEl.value : "").trim();
+          const categoryId = catEl ? (catEl.value || null) : null;
+          if (!title) {
+            showToast("名前を入力してください。");
+            return;
+          }
+          const nowTs = Date.now();
+          const nowStr = formatNowTime();
+          const newRoom = {
+            id: (type === "group" ? "grp-" : "dm-") + nowTs,
+            type,
+            title,
+            emoji: type === "group" ? "👥" : "🙂",
+            categoryId: type === "direct" ? categoryId : null,
+            members: type === "group" ? ["山縣 数弘", title] : ["山縣 数弘", title],
+            lastTime: nowStr,
+            updatedAt: nowTs,
+            messages: [
+              { id: "m-" + nowTs, sender: "山縣 数弘", time: nowStr, createdAt: nowTs, text: `${title} とのやり取りを開始しました。`, photo: null, stamp: null }
+            ],
+            albums: [],
+            polls: [],
+            schedules: []
+          };
+          state.rooms.unshift(newRoom);
+          state.modal = null;
+          saveState();
+          showToast(`${title} を追加しました。`);
+          return;
+        }
+
+        if (action === "prepare-send-message") {
+          const roomId = btn.getAttribute("data-room-id");
+          const textEl = document.getElementById("talk-text-input");
+          const photoEl = document.getElementById("talk-photo-input");
+          const text = (textEl ? textEl.value : "").trim();
+          const photo = (photoEl ? photoEl.value : "").trim();
+          if (!text && !photo) {
+            showToast("メッセージまたは写真タイトルを入力してください。");
+            return;
+          }
+          state.modal = {
+            type: "send-message-confirm",
+            roomId,
+            text: text || "写真を送りました。",
+            photo
+          };
+          render();
+          return;
+        }
+
+        if (action === "execute-send-message") {
+          if (!state.modal || state.modal.type !== "send-message-confirm") return;
+          const { roomId, text, photo } = state.modal;
+          const room = state.rooms.find((r) => r.id === roomId);
+          if (room) {
+            const nowTs = Date.now();
+            const nowStr = formatNowTime();
+            room.messages.push({
+              id: "msg-" + nowTs,
+              sender: "山縣 数弘",
+              time: nowStr,
+              createdAt: nowTs,
+              text,
+              photo: photo || null,
+              stamp: null
+            });
+            room.lastTime = nowStr;
+            room.updatedAt = nowTs;
+          }
+          state.modal = null;
+          saveState();
+          showToast("メッセージを送信しました。");
+          return;
+        }
+
+        if (action === "add-photo-to-album") {
+          const roomId = btn.getAttribute("data-room-id");
+          const photoEl = document.getElementById("talk-photo-input");
+          const title = ((photoEl ? photoEl.value : "") || "トークから保存した写真").trim();
+          const room = state.rooms.find((r) => r.id === roomId);
+          if (room) {
+            room.albums.unshift({
+              id: "alb-" + Date.now(),
+              title,
+              emoji: "📷",
+              caption: "トーク画面から追加",
+              date: "今日"
+            });
+            saveState();
+            showToast("アルバムに保存しました。");
+          }
+          return;
+        }
+
+        if (action === "open-add-album") {
+          state.modal = { type: "add-album", roomId: btn.getAttribute("data-room-id") };
+          render();
+          return;
+        }
+
+        if (action === "save-album") {
+          const roomId = btn.getAttribute("data-room-id");
+          const tEl = document.getElementById("album-title-input");
+          const cEl = document.getElementById("album-caption-input");
+          const title = (tEl ? tEl.value : "").trim();
+          const caption = ((cEl ? cEl.value : "") || "共有写真").trim();
+          if (!title) {
+            showToast("タイトルを入力してください。");
+            return;
+          }
+          const room = state.rooms.find((r) => r.id === roomId);
+          if (room) {
+            room.albums.unshift({
+              id: "alb-" + Date.now(),
+              title,
+              emoji: "🖼️",
+              caption,
+              date: "今日"
+            });
+          }
+          state.modal = null;
+          saveState();
+          showToast("アルバムに写真を追加しました。");
+          return;
+        }
+
+        if (action === "open-new-poll") {
+          state.modal = { type: "new-poll", roomId: btn.getAttribute("data-room-id") };
+          render();
+          return;
+        }
+
+        if (action === "save-poll") {
+          const roomId = btn.getAttribute("data-room-id");
+          const q = ((document.getElementById("poll-question-input") || {}).value || "").trim();
+          const o1 = ((document.getElementById("poll-opt1-input") || {}).value || "").trim();
+          const o2 = ((document.getElementById("poll-opt2-input") || {}).value || "").trim();
+          if (!q || !o1 || !o2) {
+            showToast("質問と選択肢を入力してください。");
+            return;
+          }
+          const room = state.rooms.find((r) => r.id === roomId);
+          if (room) {
+            room.polls.unshift({
+              id: "poll-" + Date.now(),
+              question: q,
+              options: [
+                { label: o1, votes: [] },
+                { label: o2, votes: [] }
+              ]
+            });
+          }
+          state.modal = null;
+          saveState();
+          showToast("投票を作成しました。");
+          return;
+        }
+
+        if (action === "toggle-vote") {
+          const room = state.rooms.find((r) => r.id === btn.getAttribute("data-room-id"));
+          const poll = room && room.polls.find((p) => p.id === btn.getAttribute("data-poll-id"));
+          const idx = Number(btn.getAttribute("data-opt-idx"));
+          if (poll && poll.options[idx]) {
+            const votes = poll.options[idx].votes;
+            const pos = votes.indexOf("山縣 数弘");
+            if (pos >= 0) votes.splice(pos, 1);
+            else votes.push("山縣 数弘");
+            saveState();
+            render();
+          }
+          return;
+        }
+
+        if (action === "open-new-schedule") {
+          state.modal = { type: "new-schedule", roomId: btn.getAttribute("data-room-id") };
+          render();
+          return;
+        }
+
+        if (action === "save-schedule") {
+          const roomId = btn.getAttribute("data-room-id");
+          const title = ((document.getElementById("sch-title-input") || {}).value || "").trim();
+          const s1 = ((document.getElementById("sch-slot1-input") || {}).value || "").trim();
+          const s2 = ((document.getElementById("sch-slot2-input") || {}).value || "").trim();
+          if (!title || !s1 || !s2) {
+            showToast("予定名と候補日を入力してください。");
+            return;
+          }
+          const room = state.rooms.find((r) => r.id === roomId);
+          if (room) {
+            room.schedules.unshift({
+              id: "sch-" + Date.now(),
+              title,
+              candidates: [
+                { slot: s1, replies: { "山縣 数弘": "◯" } },
+                { slot: s2, replies: { "山縣 数弘": "△" } }
+              ]
+            });
+          }
+          state.modal = null;
+          saveState();
+          showToast("日程調整を作成しました。");
+          return;
+        }
+
+        if (action === "set-schedule-mark") {
+          const room = state.rooms.find((r) => r.id === btn.getAttribute("data-room-id"));
+          const sch = room && room.schedules.find((s) => s.id === btn.getAttribute("data-sch-id"));
+          const cIdx = Number(btn.getAttribute("data-cand-idx"));
+          const mark = btn.getAttribute("data-mark");
+          if (sch && sch.candidates[cIdx]) {
+            sch.candidates[cIdx].replies["山縣 数弘"] = mark;
+            saveState();
+            render();
+          }
+          return;
+        }
+
+        if (action === "open-bulk-cc") {
+          state.modal = { type: "cc-bulk-send", selectedIds: [], draftText: "" };
+          render();
+          return;
+        }
+
+        if (action === "open-cc-from-group" && activeRoom) {
+          const matchedDirectIds = getDirectRooms()
+            .filter((d) => activeRoom.members.includes(d.title))
+            .map((d) => d.id);
+          state.modal = { type: "cc-bulk-send", selectedIds: matchedDirectIds, draftText: "" };
+          render();
+          return;
+        }
+
+        if (action === "confirm-cc-send") {
+          if (!state.modal || state.modal.type !== "cc-bulk-send") return;
+          const msgEl = document.getElementById("cc-message-text");
+          const text = (msgEl ? msgEl.value : state.modal.draftText || "").trim();
+          const roomIds = state.modal.selectedIds || [];
+          if (!roomIds.length) {
+            showToast("送信先の相手を1人以上選んでください。");
+            return;
+          }
+          if (!text) {
+            showToast("送信するメッセージを入力してください。");
+            return;
+          }
+          state.modal = {
+            type: "cc-confirm",
+            roomIds,
+            text
+          };
+          render();
+          return;
+        }
+
+        if (action === "execute-cc-send") {
+          if (!state.modal || state.modal.type !== "cc-confirm") return;
+          const { roomIds, text } = state.modal;
+          const nowTs = Date.now();
+          const nowStr = formatNowTime();
+          state.rooms.forEach((r) => {
+            if (roomIds.includes(r.id)) {
+              r.messages.push({
+                id: "cc-" + nowTs + "-" + r.id,
+                sender: "山縣 数弘",
+                time: nowStr,
+                createdAt: nowTs,
+                text,
+                photo: null,
+                stamp: null
+              });
+              r.lastTime = nowStr;
+              r.updatedAt = nowTs;
+            }
+          });
+          state.modal = null;
+          saveState();
+          showToast(`${roomIds.length}人に個別配信しました。`);
+          return;
+        }
+
+        if (action === "open-call" && activeRoom) {
+          state.modal = { type: "ip-call", roomId: activeRoom.id };
+          render();
+        }
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
