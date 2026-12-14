@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e3a5f" />
-  <title>絆トーク PWA（Ver18）</title>
+  <title>絆トーク PWA（Ver19）</title>
   <style>
     :root {
       --bg: #f3f5f8;
@@ -448,6 +448,14 @@
       font-weight: 700;
     }
 
+    .msg-body-with-stamp {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.35);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     .msg-photo {
       margin-top: 6px;
       background: rgba(255, 255, 255, 0.16);
@@ -483,6 +491,17 @@
       margin-top: 4px;
       letter-spacing: 0.02em;
       word-break: break-word;
+    }
+
+    .attached-stamp-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 2px solid var(--primary);
+      background: #fff;
     }
 
     .stamp-tray {
@@ -524,7 +543,7 @@
 
     .stamp-tile.selected {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.2);
+      box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.25);
     }
 
     .stamp-tile-emoji {
@@ -745,7 +764,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "kizuna_pwa_v18_state";
+      const STORAGE_KEY = "kizuna_pwa_v19_state";
 
       const STAMP_COLORS = [
         { name: "スカイブルー", hex: "#e0f2fe" },
@@ -809,6 +828,8 @@
         talkSearchQuery: "",
         stampPickerOpen: false,
         selectedStampId: null,
+        draftMessageText: "",
+        draftPhotoTitle: "",
         bulkSelectMode: false,
         selectedRoomIds: [],
         noticeBanner: "",
@@ -832,7 +853,7 @@
             messages: [
               { id: "m1", sender: "鈴木 浩", time: "09:15", createdAt: 1734171300000, text: "今週末の探鳥会、朝7時に東口駐車場集合でどうでしょう？", photo: null, stamp: null },
               { id: "m2", sender: "高橋 美咲", time: "10:10", createdAt: 1734174600000, text: "了解です！望遠レンズも持っていきます。", photo: "前回のカワセミ写真.jpg", stamp: null },
-              { id: "m3", sender: "佐藤 健一", time: "10:42", createdAt: 1734176520000, text: "[スタンプ] 了解！", photo: null, stamp: { emoji: "👍", caption: "了解！", bgColor: "#e0f2fe" } }
+              { id: "m3", sender: "佐藤 健一", time: "10:42", createdAt: 1734176520000, text: "6時45分ごろには駐車場に着いている予定です！", photo: null, stamp: { emoji: "👍", caption: "了解！", bgColor: "#e0f2fe" } }
             ],
             albums: [
               { id: "a1", title: "水辺の冬鳥観察", emoji: "🦅", caption: "朝霧の中で見つけた野鳥たち", date: "12/08" }
@@ -932,7 +953,7 @@
             lastTime: "08:50",
             updatedAt: 1734169800000,
             messages: [
-              { id: "m8", sender: "山縣 和子", time: "08:50", createdAt: 1734169800000, text: "帰る時間わかったらスタンプで教えてね。", photo: null, stamp: null }
+              { id: "m8", sender: "山縣 和子", time: "08:50", createdAt: 1734169800000, text: "帰る時間わかったらスタンプと一言で教えてね。", photo: null, stamp: null }
             ],
             albums: [],
             polls: [],
@@ -1059,7 +1080,11 @@
 
         return base.filter((room) => {
           const titleHit = (room.title || "").toLowerCase().includes(q);
-          const msgHit = (room.messages || []).some((m) => (m.text || "").toLowerCase().includes(q));
+          const msgHit = (room.messages || []).some((m) => {
+            const tHit = (m.text || "").toLowerCase().includes(q);
+            const sHit = m.stamp && (m.stamp.caption || "").toLowerCase().includes(q);
+            return tHit || sHit;
+          });
           return titleHit || msgHit;
         });
       }
@@ -1077,6 +1102,21 @@
         }
         const found = EMOJI_CATEGORIES.find((c) => c.id === catId);
         return found ? found.emojis : EMOJI_CATEGORIES[0].emojis;
+      }
+
+      function formatRoomPreview(latestMsg) {
+        if (!latestMsg) return "メッセージはまだありません";
+        const parts = [];
+        if (latestMsg.stamp) {
+          parts.push(`[${latestMsg.stamp.emoji} ${latestMsg.stamp.caption}]`);
+        }
+        if (latestMsg.text) {
+          parts.push(latestMsg.text);
+        }
+        if (!parts.length && latestMsg.photo) {
+          parts.push(`📷 ${latestMsg.photo}`);
+        }
+        return `${latestMsg.sender}: ${parts.join(" ")}`;
       }
 
       function render() {
@@ -1142,10 +1182,10 @@
         return `
           <header class="app-header">
             <div class="brand">
-              <div class="brand-badge">Ver18</div>
+              <div class="brand-badge">Ver19</div>
               <div style="min-width:0;">
                 <div class="brand-title">絆トーク PWA</div>
-                <div class="brand-sub">絵文字パレット48種・自作スタンプ・新着順</div>
+                <div class="brand-sub">スタンプ＋本文の一括確認＆送信対応</div>
               </div>
             </div>
             <div class="header-actions">
@@ -1162,7 +1202,7 @@
         return `
           <header class="app-header">
             <div class="brand">
-              <div class="brand-badge">Ver18</div>
+              <div class="brand-badge">Ver19</div>
               <div>
                 <div class="brand-title">絆トーク PWA</div>
                 <div class="brand-sub">生体認証（パスキー）対応 試作画面</div>
@@ -1337,8 +1377,7 @@
       function renderRoomRow(room) {
         const cat = room.type === "direct" ? getCategoryById(room.categoryId) : null;
         const sortedMsgs = [...(room.messages || [])].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        const latestMsg = sortedMsgs[0];
-        const preview = latestMsg ? `${latestMsg.sender}: ${latestMsg.text}` : "メッセージはまだありません";
+        const preview = formatRoomPreview(sortedMsgs[0]);
         const isChecked = state.selectedRoomIds.includes(room.id);
         const showCheckbox = state.activeTopTab === "category" && state.bulkSelectMode && room.type === "direct";
 
@@ -1429,16 +1468,31 @@
           <div class="stack">
             <div class="card-soft stack">
               <div class="section-top">
-                <strong style="font-size:13px;">メッセージ・自作スタンプ送信</strong>
+                <strong style="font-size:13px;">メッセージ・スタンプ作成（まとめて確認送信）</strong>
                 <button class="small ${state.stampPickerOpen ? "accent" : ""}" data-action="toggle-stamp-picker">
-                  😊 スタンプ${state.stampPickerOpen ? "を閉じる" : `（${state.stamps.length}個）`}
+                  😊 スタンプ${state.stampPickerOpen ? "を閉じる" : `を選ぶ（${state.stamps.length}個）`}
                 </button>
               </div>
+
+              ${selectedStamp ? `
+                <div class="attached-stamp-pill">
+                  <div class="row-gap">
+                    <span style="display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; background:${escapeHtml(selectedStamp.bgColor)}; font-size:22px; border:1px solid rgba(15,23,42,0.12);">
+                      ${escapeHtml(selectedStamp.emoji)}
+                    </span>
+                    <div>
+                      <div style="font-size:13px; font-weight:700;">スタンプ添付中：${escapeHtml(selectedStamp.caption)}</div>
+                      <div class="muted" style="font-size:11px;">このまま下の欄に本文を入れて確認画面へ進めます</div>
+                    </div>
+                  </div>
+                  <button class="small" data-action="clear-selected-stamp">外す</button>
+                </div>
+              ` : ""}
 
               ${state.stampPickerOpen ? `
                 <div class="stamp-tray">
                   <div class="section-top">
-                    <span style="font-size:12px; font-weight:700;">スタンプを選んで送信</span>
+                    <span style="font-size:12px; font-weight:700;">添付するスタンプをタップ（再タップで解除）</span>
                     <button class="small primary" data-action="open-create-stamp">＋ 自作スタンプ作成</button>
                   </div>
 
@@ -1454,31 +1508,18 @@
                       `;
                     }).join("")}
                   </div>
-
-                  ${selectedStamp ? `
-                    <div class="card-soft section-top" style="background:#f8fafc;">
-                      <div class="row-gap">
-                        <span style="font-size:24px;">${escapeHtml(selectedStamp.emoji)}</span>
-                        <div>
-                          <div style="font-size:13px; font-weight:700;">選択中：${escapeHtml(selectedStamp.caption)}</div>
-                          <div class="muted" style="font-size:11px;">誤送信防止のためボタンを押すと送信されます</div>
-                        </div>
-                      </div>
-                      <button class="primary small" data-action="send-selected-stamp" data-room-id="${escapeHtml(room.id)}">
-                        このスタンプを送る
-                      </button>
-                    </div>
-                  ` : `<div class="muted" style="font-size:12px;">スタンプをタップして選ぶと、下に送信ボタンが出ます。</div>`}
                 </div>
               ` : ""}
 
-              <input id="talk-text-input" type="text" placeholder="メッセージを入力..." />
+              <textarea id="talk-text-input" rows="2" placeholder="${selectedStamp ? "スタンプに添える本文を入力（空欄ならスタンプのみ送信）..." : "メッセージを入力（上の「😊 スタンプを選ぶ」でスタンプも一緒に添付できます）..."}">${escapeHtml(state.draftMessageText)}</textarea>
+
               <div class="row-gap">
-                <input id="talk-photo-input" type="text" placeholder="写真タイトル（任意・例：集合場所の様子.jpg）" style="flex:1 1 180px;" />
+                <input id="talk-photo-input" type="text" value="${escapeHtml(state.draftPhotoTitle)}" placeholder="写真タイトル（任意・例：集合場所の様子.jpg）" style="flex:1 1 180px;" />
                 <button class="small" data-action="add-photo-to-album" data-room-id="${escapeHtml(room.id)}">アルバムにも保存</button>
               </div>
+
               <button class="primary" data-action="prepare-send-message" data-room-id="${escapeHtml(room.id)}">
-                送信内容を確認する
+                ${selectedStamp ? "スタンプと本文の送信内容を確認する" : "送信内容を確認する"}
               </button>
             </div>
 
@@ -1507,9 +1548,10 @@
                         <div class="stamp-card-emoji">${escapeHtml(m.stamp.emoji)}</div>
                         <div class="stamp-card-caption">${highlightText(m.stamp.caption, state.talkSearchQuery)}</div>
                       </div>
-                    ` : `
-                      <div>${highlightText(m.text, state.talkSearchQuery)}</div>
-                    `}
+                    ` : ""}
+                    ${m.text ? `
+                      <div class="${m.stamp ? "msg-body-with-stamp" : ""}">${highlightText(m.text, state.talkSearchQuery)}</div>
+                    ` : ""}
                     ${m.photo ? `<div class="msg-photo">📷 写真添付：${highlightText(m.photo, state.talkSearchQuery)}</div>` : ""}
                   </div>
                 `;
@@ -1621,6 +1663,42 @@
       }
 
       function renderModal(modal) {
+        if (modal.type === "send-message-confirm") {
+          const room = state.rooms.find((r) => r.id === modal.roomId);
+          return `
+            <div class="modal-backdrop" data-modal-backdrop="true">
+              <div class="modal-panel" onclick="event.stopPropagation()">
+                <h3 class="section-heading">⚠️ 誤送信防止：送信前の確認</h3>
+                <p class="muted" style="margin:0;">送信先：<strong>${escapeHtml(room.title)}</strong>（1つの吹き出しにまとめて送信します）</p>
+                <div class="card-soft stack">
+                  ${modal.stamp ? `
+                    <div>
+                      <div class="muted" style="font-size:11px; margin-bottom:4px;">添付スタンプ</div>
+                      <div class="stamp-card" style="background:${escapeHtml(modal.stamp.bgColor)};">
+                        <div class="stamp-card-emoji">${escapeHtml(modal.stamp.emoji)}</div>
+                        <div class="stamp-card-caption">${escapeHtml(modal.stamp.caption)}</div>
+                      </div>
+                    </div>
+                  ` : ""}
+                  ${modal.text ? `
+                    <div>
+                      <div class="muted" style="font-size:11px; margin-bottom:2px;">本文メッセージ</div>
+                      <div style="background:#fff; padding:10px; border-radius:9px; border:1px solid var(--border); white-space:pre-wrap;">${escapeHtml(modal.text)}</div>
+                    </div>
+                  ` : ""}
+                  ${modal.photo ? `
+                    <div class="muted">📷 添付写真：${escapeHtml(modal.photo)}</div>
+                  ` : ""}
+                </div>
+                <div class="row-gap">
+                  <button class="primary" style="flex:1;" data-action="execute-send-message">この内容でまとめて送信</button>
+                  <button data-action="close-modal">修正する</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
         if (modal.type === "create-stamp") {
           const draftEmoji = modal.emoji || "🎉";
           const draftCaption = modal.caption || "ナイス！";
@@ -1674,7 +1752,7 @@
                 </div>
 
                 <div class="row-gap">
-                  <button class="primary" style="flex:1;" data-action="save-custom-stamp">スタンプ帳に追加する</button>
+                  <button class="primary" style="flex:1;" data-action="save-custom-stamp">スタンプ帳に追加して添付</button>
                   <button data-action="close-modal">キャンセル</button>
                 </div>
               </div>
@@ -1927,26 +2005,6 @@
           `;
         }
 
-        if (modal.type === "send-message-confirm") {
-          const room = state.rooms.find((r) => r.id === modal.roomId);
-          return `
-            <div class="modal-backdrop" data-modal-backdrop="true">
-              <div class="modal-panel" onclick="event.stopPropagation()">
-                <h3 class="section-heading">送信前の確認</h3>
-                <p class="muted" style="margin:0;">送信先：<strong>${escapeHtml(room.title)}</strong></p>
-                <div class="card-soft">
-                  <div>${escapeHtml(modal.text)}</div>
-                  ${modal.photo ? `<div class="muted" style="margin-top:6px;">📷 添付：${escapeHtml(modal.photo)}</div>` : ""}
-                </div>
-                <div class="row-gap">
-                  <button class="primary" style="flex:1;" data-action="execute-send-message">送信する</button>
-                  <button data-action="close-modal">修正する</button>
-                </div>
-              </div>
-            </div>
-          `;
-        }
-
         if (modal.type === "add-album") {
           return `
             <div class="modal-backdrop" data-modal-backdrop="true">
@@ -2101,6 +2159,20 @@
           });
         }
 
+        const talkTextInput = document.getElementById("talk-text-input");
+        if (talkTextInput) {
+          talkTextInput.addEventListener("input", () => {
+            state.draftMessageText = talkTextInput.value;
+          });
+        }
+
+        const talkPhotoInput = document.getElementById("talk-photo-input");
+        if (talkPhotoInput) {
+          talkPhotoInput.addEventListener("input", () => {
+            state.draftPhotoTitle = talkPhotoInput.value;
+          });
+        }
+
         const talkSearchInput = document.getElementById("talk-search-input");
         if (talkSearchInput) {
           talkSearchInput.addEventListener("input", () => {
@@ -2132,6 +2204,8 @@
             state.talkSearchQuery = "";
             state.stampPickerOpen = false;
             state.selectedStampId = null;
+            state.draftMessageText = "";
+            state.draftPhotoTitle = "";
             saveState();
             render();
           });
@@ -2139,7 +2213,8 @@
 
         document.querySelectorAll("[data-select-stamp]").forEach((tile) => {
           tile.addEventListener("click", () => {
-            state.selectedStampId = tile.getAttribute("data-select-stamp");
+            const clickedId = tile.getAttribute("data-select-stamp");
+            state.selectedStampId = state.selectedStampId === clickedId ? null : clickedId;
             render();
           });
         });
@@ -2268,6 +2343,9 @@
           state.activeRoomId = null;
           state.talkSearchQuery = "";
           state.stampPickerOpen = false;
+          state.selectedStampId = null;
+          state.draftMessageText = "";
+          state.draftPhotoTitle = "";
           saveState();
           render();
           return;
@@ -2294,6 +2372,12 @@
 
         if (action === "toggle-stamp-picker") {
           state.stampPickerOpen = !state.stampPickerOpen;
+          render();
+          return;
+        }
+
+        if (action === "clear-selected-stamp") {
+          state.selectedStampId = null;
           render();
           return;
         }
@@ -2329,42 +2413,67 @@
           };
           state.stamps.unshift(newStamp);
           state.selectedStampId = newStamp.id;
-          state.stampPickerOpen = true;
+          state.stampPickerOpen = false;
           state.modal = null;
           saveState();
-          showToast(`自作スタンプ「${emoji} ${caption}」を追加しました。`);
+          showToast(`自作スタンプ「${emoji} ${caption}」を作成して添付しました。`);
           return;
         }
 
-        if (action === "send-selected-stamp") {
+        if (action === "prepare-send-message") {
           const roomId = btn.getAttribute("data-room-id");
-          const room = state.rooms.find((r) => r.id === roomId);
-          const st = state.stamps.find((s) => s.id === state.selectedStampId);
-          if (!room || !st) {
-            showToast("送信するスタンプを選択してください。");
+          const textEl = document.getElementById("talk-text-input");
+          const photoEl = document.getElementById("talk-photo-input");
+          const text = (textEl ? textEl.value : state.draftMessageText || "").trim();
+          const photo = (photoEl ? photoEl.value : state.draftPhotoTitle || "").trim();
+          const st = state.selectedStampId
+            ? state.stamps.find((s) => s.id === state.selectedStampId)
+            : null;
+
+          if (!st && !text && !photo) {
+            showToast("スタンプ・メッセージ・写真タイトルのいずれかを入力してください。");
             return;
           }
-          const nowTs = Date.now();
-          const nowStr = formatNowTime();
-          room.messages.push({
-            id: "msg-" + nowTs,
-            sender: "山縣 数弘",
-            time: nowStr,
-            createdAt: nowTs,
-            text: `[スタンプ] ${st.caption}`,
-            photo: null,
-            stamp: {
-              emoji: st.emoji,
-              caption: st.caption,
-              bgColor: st.bgColor
-            }
-          });
-          room.lastTime = nowStr;
-          room.updatedAt = nowTs;
+
+          state.draftMessageText = text;
+          state.draftPhotoTitle = photo;
+          state.modal = {
+            type: "send-message-confirm",
+            roomId,
+            text: text || (!st && photo ? "写真を送りました。" : ""),
+            photo,
+            stamp: st ? { emoji: st.emoji, caption: st.caption, bgColor: st.bgColor } : null
+          };
+          render();
+          return;
+        }
+
+        if (action === "execute-send-message") {
+          if (!state.modal || state.modal.type !== "send-message-confirm") return;
+          const { roomId, text, photo, stamp } = state.modal;
+          const room = state.rooms.find((r) => r.id === roomId);
+          if (room) {
+            const nowTs = Date.now();
+            const nowStr = formatNowTime();
+            room.messages.push({
+              id: "msg-" + nowTs,
+              sender: "山縣 数弘",
+              time: nowStr,
+              createdAt: nowTs,
+              text: text || "",
+              photo: photo || null,
+              stamp: stamp || null
+            });
+            room.lastTime = nowStr;
+            room.updatedAt = nowTs;
+          }
+          state.modal = null;
           state.selectedStampId = null;
           state.stampPickerOpen = false;
+          state.draftMessageText = "";
+          state.draftPhotoTitle = "";
           saveState();
-          showToast(`スタンプ「${st.emoji} ${st.caption}」を送信しました。`);
+          showToast(stamp && text ? "スタンプと本文をまとめて送信しました。" : stamp ? "スタンプを送信しました。" : "メッセージを送信しました。");
           return;
         }
 
@@ -2600,55 +2709,10 @@
           return;
         }
 
-        if (action === "prepare-send-message") {
-          const roomId = btn.getAttribute("data-room-id");
-          const textEl = document.getElementById("talk-text-input");
-          const photoEl = document.getElementById("talk-photo-input");
-          const text = (textEl ? textEl.value : "").trim();
-          const photo = (photoEl ? photoEl.value : "").trim();
-          if (!text && !photo) {
-            showToast("メッセージまたは写真タイトルを入力してください。");
-            return;
-          }
-          state.modal = {
-            type: "send-message-confirm",
-            roomId,
-            text: text || "写真を送りました。",
-            photo
-          };
-          render();
-          return;
-        }
-
-        if (action === "execute-send-message") {
-          if (!state.modal || state.modal.type !== "send-message-confirm") return;
-          const { roomId, text, photo } = state.modal;
-          const room = state.rooms.find((r) => r.id === roomId);
-          if (room) {
-            const nowTs = Date.now();
-            const nowStr = formatNowTime();
-            room.messages.push({
-              id: "msg-" + nowTs,
-              sender: "山縣 数弘",
-              time: nowStr,
-              createdAt: nowTs,
-              text,
-              photo: photo || null,
-              stamp: null
-            });
-            room.lastTime = nowStr;
-            room.updatedAt = nowTs;
-          }
-          state.modal = null;
-          saveState();
-          showToast("メッセージを送信しました。");
-          return;
-        }
-
         if (action === "add-photo-to-album") {
           const roomId = btn.getAttribute("data-room-id");
           const photoEl = document.getElementById("talk-photo-input");
-          const title = ((photoEl ? photoEl.value : "") || "トークから保存した写真").trim();
+          const title = ((photoEl ? photoEl.value : state.draftPhotoTitle) || "トークから保存した写真").trim();
           const room = state.rooms.find((r) => r.id === roomId);
           if (room) {
             room.albums.unshift({
