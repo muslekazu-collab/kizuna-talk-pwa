@@ -2835,26 +2835,63 @@
       }
 
       if (modal.type === "new-room") {
+        const roomType = modal.roomType || (state.activeTopTab === "group" ? "group" : "direct");
+        const selectedMembers = new Set(modal.selectedMembers || []);
+        const meName = myDisplayName();
+        const candidateMembers = state.allowedMembersList
+          .map((m) => (m.name || (m.email || "").split("@")[0]).trim())
+          .filter((name) => name && name !== meName);
+
         return `
           <div class="modal-backdrop" data-modal-backdrop="true">
             <div class="modal-panel" onclick="event.stopPropagation()">
-              <h3 class="section-heading">＋ 新規追加（1対1 または グループ）</h3>
+              <h3 class="section-heading">${roomType === "group" ? "👥 新しいグループを作成" : "＋ 新規追加（個人 / グループ）"}</h3>
               <label style="font-size:0.82rem; font-weight:700;">種別</label>
               <select id="new-room-type">
-                <option value="direct">個人（1対1）</option>
-                <option value="group">グループ</option>
+                <option value="direct" ${roomType === "direct" ? "selected" : ""}>個人（1対1）</option>
+                <option value="group" ${roomType === "group" ? "selected" : ""}>グループ</option>
               </select>
-              <label style="font-size:0.82rem; font-weight:700;">名前（相手の名前 または グループ名）</label>
-              <input id="new-room-title" type="text" placeholder="例：佐藤 健一 / 週末野鳥観察グループ" />
-              <label style="font-size:0.82rem; font-weight:700;">1対1の場合のカテゴリ</label>
-              <select id="new-room-cat">
-                <option value="">📁 未分類</option>
-                ${state.categories.map((cat) => `
-                  <option value="${escapeHtml(cat.id)}">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</option>
-                `).join("")}
-              </select>
+              <label style="font-size:0.82rem; font-weight:700;">
+                ${roomType === "group" ? "新しいグループ名" : "相手の名前"}
+              </label>
+              <input
+                id="new-room-title"
+                type="text"
+                value="${escapeHtml(modal.draftTitle || "")}"
+                placeholder="${roomType === "group" ? "例：門司高53回生 幹事会 / 週末探鳥グループ" : "例：佐藤 健一"}"
+              />
+              ${roomType === "group" ? `
+                <div class="stack">
+                  <div class="section-top">
+                    <label style="font-size:0.82rem; font-weight:700;">参加メンバーを選ぶ（任意・あとでも変更可）</label>
+                    <span class="muted" style="font-size:0.74rem;">選択中：${selectedMembers.size}人（＋自分）</span>
+                  </div>
+                  ${candidateMembers.length ? `
+                    <div class="stack" style="max-height:160px; overflow-y:auto;">
+                      ${candidateMembers.map((name) => `
+                        <label class="check-row">
+                          <input type="checkbox" ${selectedMembers.has(name) ? "checked" : ""} data-new-group-member="${escapeHtml(name)}" />
+                          <span>👤 <strong>${escapeHtml(name)}</strong></span>
+                        </label>
+                      `).join("")}
+                    </div>
+                  ` : `
+                    <div class="muted" style="font-size:0.76rem;">※ 招待済みのメンバーが増えると、ここでチェックして一緒に追加できます。</div>
+                  `}
+                </div>
+              ` : `
+                <label style="font-size:0.82rem; font-weight:700;">カテゴリ分類</label>
+                <select id="new-room-cat">
+                  <option value="">📁 未分類</option>
+                  ${state.categories.map((cat) => `
+                    <option value="${escapeHtml(cat.id)}">${escapeHtml(cat.emoji)} ${escapeHtml(cat.name)}</option>
+                  `).join("")}
+                </select>
+              `}
               <div class="row-gap">
-                <button class="primary" style="flex:1;" data-action="create-room">追加する</button>
+                <button class="primary" style="flex:1;" data-action="create-room">
+                  ${roomType === "group" ? "グループを作成する" : "追加する"}
+                </button>
                 <button data-action="close-modal">キャンセル</button>
               </div>
             </div>
@@ -3158,6 +3195,40 @@
           render();
         });
       }
+
+      const newRoomTypeSelect = document.getElementById("new-room-type");
+      if (newRoomTypeSelect) {
+        newRoomTypeSelect.addEventListener("change", () => {
+          if (!state.modal || state.modal.type !== "new-room") return;
+          const tEl = document.getElementById("new-room-title");
+          state.modal.draftTitle = tEl ? tEl.value : "";
+          state.modal.roomType = newRoomTypeSelect.value;
+          render();
+        });
+      }
+
+      const newRoomTitleInput = document.getElementById("new-room-title");
+      if (newRoomTitleInput) {
+        newRoomTitleInput.addEventListener("input", () => {
+          if (state.modal && state.modal.type === "new-room") {
+            state.modal.draftTitle = newRoomTitleInput.value;
+          }
+        });
+      }
+
+      document.querySelectorAll("[data-new-group-member]").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          if (!state.modal || state.modal.type !== "new-room") return;
+          const tEl = document.getElementById("new-room-title");
+          state.modal.draftTitle = tEl ? tEl.value : "";
+          const mName = cb.getAttribute("data-new-group-member");
+          const set = new Set(state.modal.selectedMembers || []);
+          if (cb.checked) set.add(mName);
+          else set.delete(mName);
+          state.modal.selectedMembers = Array.from(set);
+          render();
+        });
+      });
 
       document.querySelectorAll("[data-open-room]").forEach((el) => {
         el.addEventListener("click", () => {
@@ -4146,7 +4217,13 @@
       }
 
       if (action === "open-new-room") {
-        state.modal = { type: "new-room" };
+        const defaultType = state.activeTopTab === "group" ? "group" : "direct";
+        state.modal = {
+          type: "new-room",
+          roomType: defaultType,
+          draftTitle: "",
+          selectedMembers: []
+        };
         render();
         return;
       }
@@ -4155,24 +4232,34 @@
         const typeEl = document.getElementById("new-room-type");
         const titleEl = document.getElementById("new-room-title");
         const catEl = document.getElementById("new-room-cat");
-        const type = typeEl ? typeEl.value : "direct";
+        const type = typeEl ? typeEl.value : (state.modal && state.modal.roomType) || "direct";
         const title = (titleEl ? titleEl.value : "").trim();
         const categoryId = catEl ? (catEl.value || null) : null;
         if (!title) {
-          showToast("名前を入力してください。");
+          showToast(type === "group" ? "グループ名を入力してください。" : "名前を入力してください。");
           return;
         }
         const nowTs = Date.now();
         const nowStr = formatNowTime();
+        const pickedMembers = (state.modal && Array.isArray(state.modal.selectedMembers))
+          ? state.modal.selectedMembers
+          : [];
+        const membersList = type === "group"
+          ? Array.from(new Set([meName, ...pickedMembers]))
+          : [meName, title];
+        const startText = type === "group"
+          ? `グループ「${title}」を作成しました。`
+          : `${title} とのやり取りを開始しました。`;
+
         try {
           const ref = await addDoc(collection(db, "rooms"), {
             type,
             title,
             emoji: type === "group" ? "👥" : "🙂",
             categoryId: type === "direct" ? categoryId : null,
-            members: [meName, title],
+            members: membersList,
             lastTime: nowStr,
-            lastPreview: `${meName}: ${title} とのやり取りを開始しました。`,
+            lastPreview: `${meName}: ${startText}`,
             updatedAt: nowTs,
             albums: [],
             polls: [],
@@ -4183,13 +4270,16 @@
             senderEmail: meEmail,
             time: nowStr,
             createdAt: nowTs,
-            text: `${title} とのやり取りを開始しました。`,
+            text: startText,
             photo: null,
             photoDataUrl: null,
             stamp: null
           });
           state.modal = null;
-          showToast(`${title} を追加しました。`);
+          if (type === "group") {
+            state.activeTopTab = "group";
+          }
+          showToast(type === "group" ? `グループ「${title}」を作成しました。` : `${title} を追加しました。`);
         } catch (err) {
           showToast("追加エラー：" + err.message);
         }
