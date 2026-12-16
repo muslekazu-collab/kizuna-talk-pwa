@@ -2342,7 +2342,7 @@
 
               <div class="card-soft stack">
                 <div class="section-top">
-                  <div style="font-weight:700; font-size:0.82rem;">1人ずつ追加（表示名で連絡先候補を自動検索）</div>
+                  <div style="font-weight:700; font-size:0.82rem;">名前検索・手入力で複数人まとめて追加</div>
                   ${state.cachedContacts.length ? `<span class="tag">連絡先 ${state.cachedContacts.length}件 連携済み</span>` : ""}
                 </div>
                 <input
@@ -2358,7 +2358,46 @@
                   value="${escapeHtml(modal.draftInviteEmail || "")}"
                   placeholder="メールアドレス（候補をタップすると自動入力）"
                 />
-                <button class="primary" data-action="add-allowed-member">許可リストに追加する</button>
+                <div class="row-gap">
+                  <button type="button" class="accent" style="flex:1;" data-action="stage-invite-member">＋ 追加予定リストに入れる</button>
+                  <button type="button" class="small" data-action="add-allowed-member">1人だけすぐ登録</button>
+                </div>
+
+                ${(modal.pendingInvites && modal.pendingInvites.length) ? `
+                  <div class="stack" style="background:#fff; border:2px solid var(--primary); border-radius:12px; padding:10px;">
+                    <div class="section-top">
+                      <strong style="font-size:0.8rem; color:var(--primary);">📋 追加予定リスト（${modal.pendingInvites.length}人）</strong>
+                      <button type="button" class="small" data-action="clear-staged-invites">すべてクリア</button>
+                    </div>
+                    <div class="stack" style="gap:6px; max-height:150px; overflow-y:auto;">
+                      ${modal.pendingInvites.map((p, idx) => `
+                        <div class="section-top" style="background:var(--surface-alt); padding:6px 10px; border-radius:8px; border:1px solid var(--border);">
+                          <div style="min-width:0; flex:1;">
+                            <div style="font-weight:700; font-size:0.8rem;">👤 ${escapeHtml(p.name)}</div>
+                            <div class="muted" style="font-size:0.72rem; word-break:break-all;">${escapeHtml(p.email)}</div>
+                          </div>
+                          <button type="button" class="small danger" data-remove-staged-idx="${idx}">外す</button>
+                        </div>
+                      `).join("")}
+                    </div>
+                    <button type="button" class="primary" data-action="commit-staged-invites">
+                      🚀 予定リストの${modal.pendingInvites.length}人をまとめて許可リストに登録する
+                    </button>
+                  </div>
+                ` : ""}
+
+                <details style="margin-top:2px;">
+                  <summary style="cursor:pointer; font-size:0.78rem; font-weight:700; color:var(--primary);">
+                    📝 メールアドレスを改行・カンマ区切りで一括貼り付けする
+                  </summary>
+                  <div class="stack" style="margin-top:8px;">
+                    <div class="muted" style="font-size:0.72rem;">
+                      1行に1人ずつ「表示名, メールアドレス」または「メールアドレスのみ」で貼り付けできます（Gmailの宛先コピー等にも対応）。
+                    </div>
+                    <textarea id="bulk-paste-invites" rows="3" placeholder="例：&#10;佐藤 健一, sato@gmail.com&#10;鈴木 花子 <suzuki@example.com>&#10;tanaka@gmail.com"></textarea>
+                    <button type="button" class="small accent" data-action="parse-bulk-paste-invites">予定リストに読み込む</button>
+                  </div>
+                </details>
               </div>
 
               <div class="stack" style="max-height:200px; overflow-y:auto;">
@@ -3158,36 +3197,57 @@
           return;
         }
 
+        const pendingSet = new Set(
+          (state.modal && state.modal.pendingInvites ? state.modal.pendingInvites : []).map((p) => p.email)
+        );
+        const allowedSet = new Set(
+          state.allowedMembersList.map((m) => (m.email || "").toLowerCase())
+        );
+
         box.innerHTML = `
           <div class="stack" style="gap:6px; background:#fff; border:1px solid var(--border); border-radius:10px; padding:8px;">
-            <div class="muted" style="font-size:0.72rem;">候補をタップすると名前とメールアドレスを自動入力します：</div>
-            ${hits.map((c) => `
-              <button
-                type="button"
-                class="small"
-                style="text-align:left; display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%;"
-                data-pick-invite-contact-email="${escapeHtml(c.email)}"
-                data-pick-invite-contact-name="${escapeHtml(c.name)}"
-              >
-                <span style="font-weight:700;">👤 ${escapeHtml(c.name)}</span>
-                <span class="muted" style="font-size:0.72rem; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.email)}</span>
-              </button>
-            `).join("")}
+            <div class="muted" style="font-size:0.72rem;">候補をタップすると「追加予定リスト」にどんどん追加できます（連続検索OK）：</div>
+            ${hits.map((c) => {
+              const inPending = pendingSet.has(c.email);
+              const inAllowed = allowedSet.has(c.email);
+              return `
+                <button
+                  type="button"
+                  class="small ${inPending ? "accent" : ""}"
+                  style="text-align:left; display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%;"
+                  data-pick-invite-contact-email="${escapeHtml(c.email)}"
+                  data-pick-invite-contact-name="${escapeHtml(c.name)}"
+                >
+                  <span style="font-weight:700;">
+                    ${inPending ? "✓ 予定済み：" : "＋ "}👤 ${escapeHtml(c.name)}
+                    ${inAllowed ? `<span class="tag">登録済み</span>` : ""}
+                  </span>
+                  <span class="muted" style="font-size:0.72rem; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.email)}</span>
+                </button>
+              `;
+            }).join("")}
           </div>
         `;
 
         box.querySelectorAll("[data-pick-invite-contact-email]").forEach((pickBtn) => {
           pickBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
-            const pickedName = pickBtn.getAttribute("data-pick-invite-contact-name") || "";
-            const pickedEmail = pickBtn.getAttribute("data-pick-invite-contact-email") || "";
-            nameEl.value = pickedName;
-            if (emailEl) emailEl.value = pickedEmail;
-            if (state.modal && state.modal.type === "invite-members") {
-              state.modal.draftInviteName = pickedName;
-              state.modal.draftInviteEmail = pickedEmail;
+            if (!state.modal || state.modal.type !== "invite-members") return;
+            const pickedName = (pickBtn.getAttribute("data-pick-invite-contact-name") || "").trim();
+            const pickedEmail = (pickBtn.getAttribute("data-pick-invite-contact-email") || "").trim().toLowerCase();
+            if (!pickedEmail) return;
+            if (!Array.isArray(state.modal.pendingInvites)) state.modal.pendingInvites = [];
+            const existsIdx = state.modal.pendingInvites.findIndex((p) => p.email === pickedEmail);
+            if (existsIdx >= 0) {
+              state.modal.pendingInvites.splice(existsIdx, 1);
+            } else {
+              state.modal.pendingInvites.push({ name: pickedName || pickedEmail.split("@")[0], email: pickedEmail });
             }
-            box.innerHTML = "";
+            state.modal.draftInviteName = "";
+            state.modal.draftInviteEmail = "";
+            render();
+            const nextNameEl = document.getElementById("invite-member-name");
+            if (nextNameEl) nextNameEl.focus();
           });
         });
       }
@@ -3211,6 +3271,18 @@
           }
         });
       }
+
+      document.querySelectorAll("[data-remove-staged-idx]").forEach((rmBtn) => {
+        rmBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          if (!state.modal || state.modal.type !== "invite-members") return;
+          const idx = Number(rmBtn.getAttribute("data-remove-staged-idx"));
+          if (Array.isArray(state.modal.pendingInvites) && idx >= 0 && idx < state.modal.pendingInvites.length) {
+            state.modal.pendingInvites.splice(idx, 1);
+            render();
+          }
+        });
+      });
 
       document.querySelectorAll("[data-bulk-check]").forEach((cb) => {
         cb.addEventListener("change", () => {
@@ -3357,11 +3429,132 @@
           contactsList: [...state.cachedContacts],
           selectedContactEmails: [],
           draftInviteName: "",
-          draftInviteEmail: ""
+          draftInviteEmail: "",
+          pendingInvites: []
         };
         render();
         if (!state.cachedContacts.length) {
           await loadGoogleContactsIntoInviteModal();
+        }
+        return;
+      }
+
+      if (action === "stage-invite-member") {
+        if (!state.modal || state.modal.type !== "invite-members") return;
+        const nameEl = document.getElementById("invite-member-name");
+        const emailEl = document.getElementById("invite-member-email");
+        const name = (nameEl ? nameEl.value : "").trim();
+        const email = (emailEl ? emailEl.value : "").trim().toLowerCase();
+        if (!email) {
+          showToast("メールアドレスを入力するか、上の候補から選んでください。");
+          return;
+        }
+        if (!Array.isArray(state.modal.pendingInvites)) state.modal.pendingInvites = [];
+        const finalName = name || email.split("@")[0];
+        const existingIdx = state.modal.pendingInvites.findIndex((p) => p.email === email);
+        if (existingIdx >= 0) {
+          state.modal.pendingInvites[existingIdx].name = finalName;
+        } else {
+          state.modal.pendingInvites.push({ name: finalName, email });
+        }
+        state.modal.draftInviteName = "";
+        state.modal.draftInviteEmail = "";
+        render();
+        showToast(`${finalName} を追加予定リストに入れました。続けて次の人を入力できます。`);
+        return;
+      }
+
+      if (action === "clear-staged-invites") {
+        if (!state.modal || state.modal.type !== "invite-members") return;
+        state.modal.pendingInvites = [];
+        render();
+        return;
+      }
+
+      if (action === "parse-bulk-paste-invites") {
+        if (!state.modal || state.modal.type !== "invite-members") return;
+        const raw = ((document.getElementById("bulk-paste-invites") || {}).value || "").trim();
+        if (!raw) {
+          showToast("貼り付け欄にメールアドレスを入力してください。");
+          return;
+        }
+        if (!Array.isArray(state.modal.pendingInvites)) state.modal.pendingInvites = [];
+        const tokens = raw.split(/[\r\n;；]+/).map((s) => s.trim()).filter(Boolean);
+        let addedCount = 0;
+
+        for (const line of tokens) {
+          // Support "Name <email@example.com>" or "Name, email@example.com" or "email@example.com"
+          const angleMatch = line.match(/^(.*?)<([^<>\s]+@[^<>\s]+)>$/);
+          if (angleMatch) {
+            const parsedName = angleMatch[1].replace(/^["']|["']$/g, "").trim();
+            const parsedEmail = angleMatch[2].trim().toLowerCase();
+            if (!state.modal.pendingInvites.some((p) => p.email === parsedEmail)) {
+              const contactHit = state.cachedContacts.find((c) => c.email === parsedEmail);
+              state.modal.pendingInvites.push({
+                name: parsedName || (contactHit ? contactHit.name : parsedEmail.split("@")[0]),
+                email: parsedEmail
+              });
+              addedCount += 1;
+            }
+            continue;
+          }
+
+          const parts = line.split(/[,，\t]+/).map((p) => p.trim()).filter(Boolean);
+          if (parts.length >= 2 && parts[1].includes("@")) {
+            const parsedName = parts[0];
+            const parsedEmail = parts[1].toLowerCase();
+            if (!state.modal.pendingInvites.some((p) => p.email === parsedEmail)) {
+              state.modal.pendingInvites.push({ name: parsedName, email: parsedEmail });
+              addedCount += 1;
+            }
+          } else {
+            const emailsInLine = line.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || [];
+            for (const emRaw of emailsInLine) {
+              const parsedEmail = emRaw.toLowerCase();
+              if (!state.modal.pendingInvites.some((p) => p.email === parsedEmail)) {
+                const contactHit = state.cachedContacts.find((c) => c.email === parsedEmail);
+                state.modal.pendingInvites.push({
+                  name: contactHit ? contactHit.name : parsedEmail.split("@")[0],
+                  email: parsedEmail
+                });
+                addedCount += 1;
+              }
+            }
+          }
+        }
+
+        if (!addedCount) {
+          showToast("有効な新規メールアドレスが見つかりませんでした。");
+          return;
+        }
+        render();
+        showToast(`${addedCount}人を追加予定リストに読み込みました。`);
+        return;
+      }
+
+      if (action === "commit-staged-invites") {
+        if (!state.modal || state.modal.type !== "invite-members") return;
+        const list = state.modal.pendingInvites || [];
+        if (!list.length) {
+          showToast("追加予定リストが空です。");
+          return;
+        }
+        try {
+          const nowTs = Date.now();
+          for (const item of list) {
+            await setDoc(doc(db, "allowedMembers", item.email), {
+              name: item.name,
+              active: true,
+              invitedBy: meEmail,
+              createdAt: nowTs
+            });
+          }
+          const count = list.length;
+          state.modal.pendingInvites = [];
+          render();
+          showToast(`${count}人をまとめて許可リストに登録しました！`);
+        } catch (err) {
+          showToast("一括登録エラー：" + err.message);
         }
         return;
       }
