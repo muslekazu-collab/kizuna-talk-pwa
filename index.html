@@ -1152,7 +1152,7 @@
       return ref.id;
     }
 
-    function buildInviteMailtoUrl(invitedList) {
+    function buildInviteMailContent(invitedList) {
       const appUrl = window.location.origin + window.location.pathname;
       const bccEmails = invitedList.map((p) => p.email).filter(Boolean).join(",");
       const toEmail = invitedList.length === 1 ? invitedList[0].email : "";
@@ -1169,19 +1169,43 @@
         "",
         "※ 許可リストに登録済みですので、リンクを開くだけですぐにご利用いただけます。"
       ];
+      return {
+        toEmail,
+        bccEmails: invitedList.length > 1 ? bccEmails : "",
+        subject,
+        body: bodyLines.join("\n"),
+        appUrl
+      };
+    }
+
+    function buildGmailComposeUrl(invitedList) {
+      const { toEmail, bccEmails, subject, body } = buildInviteMailContent(invitedList);
+      const url = new URL("https://mail.google.com/mail/");
+      url.searchParams.set("view", "cm");
+      url.searchParams.set("fs", "1");
+      if (toEmail) url.searchParams.set("to", toEmail);
+      if (bccEmails) url.searchParams.set("bcc", bccEmails);
+      url.searchParams.set("su", subject);
+      url.searchParams.set("body", body);
+      return url.toString();
+    }
+
+    function buildInviteMailtoUrl(invitedList) {
+      const { toEmail, bccEmails, subject, body } = buildInviteMailContent(invitedList);
       const params = new URLSearchParams();
-      if (bccEmails && invitedList.length > 1) {
-        params.set("bcc", bccEmails);
-      }
+      if (bccEmails) params.set("bcc", bccEmails);
       params.set("subject", subject);
-      params.set("body", bodyLines.join("\n"));
+      params.set("body", body);
       return `mailto:${encodeURIComponent(toEmail)}?${params.toString()}`;
     }
 
     function openInviteEmailComposer(invitedList) {
       if (!invitedList || !invitedList.length) return;
-      const mailtoUrl = buildInviteMailtoUrl(invitedList);
-      window.location.href = mailtoUrl;
+      const gmailUrl = buildGmailComposeUrl(invitedList);
+      const win = window.open(gmailUrl, "_blank", "noopener,noreferrer");
+      if (!win) {
+        showToast("ポップアップがブロックされました。画面内の「Gmailで招待メールを開く」ボタンを押してください。");
+      }
     }
 
     async function loadGoogleContactsIntoInviteModal() {
@@ -2371,11 +2395,21 @@
                     ✅ ${lastInvited.length}人を許可リスト＆「📁 未分類」に登録しました！
                   </div>
                   <div class="muted" style="font-size:0.75rem; color:#115e59;">
-                    メールアプリが開かない場合や、もう一度招待メールを開きたい場合は下のボタンを押してください。
+                    ブラウザでGmailの作成画面が開きます。開かない場合は下のボタンをタップしてください。
                   </div>
-                  <button type="button" class="accent" data-action="resend-last-invite-mail">
-                    ✉️ 招待リンク付きメールをもう一度開く（${lastInvited.length}人宛て）
-                  </button>
+                  <div class="row-gap">
+                    <a
+                      href="${escapeHtml(buildGmailComposeUrl(lastInvited))}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style="flex:1; display:inline-block; text-align:center; text-decoration:none; background:var(--accent); color:#fff; border:1px solid var(--accent); border-radius:10px; padding:9px 12px; font-size:0.85rem; font-weight:700;"
+                    >
+                      ✉️ ブラウザでGmailを開いて送信（${lastInvited.length}人宛て）
+                    </a>
+                    <button type="button" class="small" data-action="copy-last-invite-text">
+                      📋 文面コピー
+                    </button>
+                  </div>
                 </div>
               ` : ""}
 
@@ -2459,9 +2493,14 @@
                       </div>
                       <div class="row-gap">
                         ${!isSelf ? `
-                          <button class="small" data-action="send-single-invite-mail" data-member-email="${escapeHtml(m.email)}" data-member-name="${escapeHtml(m.name || "")}">
-                            ✉️ 招待メール
-                          </button>
+                          <a
+                            href="${escapeHtml(buildGmailComposeUrl([{ name: m.name || m.email.split("@")[0], email: m.email }]))}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style="display:inline-block; text-decoration:none; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:5px 9px; font-size:0.75rem; font-weight:600;"
+                          >
+                            ✉️ Gmail招待
+                          </a>
                           <button class="small danger" data-action="confirm-delete-allowed-member" data-member-email="${escapeHtml(m.email)}">
                             削除
                           </button>
@@ -3611,6 +3650,21 @@
         if (!state.modal || state.modal.type !== "invite-members") return;
         const list = state.modal.lastInvitedBatch || [];
         openInviteEmailComposer(list);
+        return;
+      }
+
+      if (action === "copy-last-invite-text") {
+        if (!state.modal || state.modal.type !== "invite-members") return;
+        const list = state.modal.lastInvitedBatch || [];
+        if (!list.length) return;
+        const { subject, body } = buildInviteMailContent(list);
+        const fullText = `件名：${subject}\n\n${body}`;
+        try {
+          await navigator.clipboard.writeText(fullText);
+          showToast("招待メールの件名と本文をクリップボードにコピーしました！");
+        } catch (_) {
+          showToast("コピーに失敗しました。Gmailボタンから作成画面を開いてください。");
+        }
         return;
       }
 
