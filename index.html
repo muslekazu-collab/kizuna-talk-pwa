@@ -856,6 +856,7 @@
       authError: "",
       emailLinkSentTo: "",
       googleAccessToken: "",
+      cachedContacts: [],
       fontSizeId: FONT_SCALES.some((f) => f.id === savedFontId) ? savedFontId : "medium",
       activeTopTab: "all",
       selectedCategoryId: "all",
@@ -1129,6 +1130,7 @@
         }
 
         const existingEmails = new Set(state.allowedMembersList.map((m) => (m.email || "").toLowerCase()));
+        state.cachedContacts = list;
         if (state.modal && state.modal.type === "invite-members") {
           state.modal.contactsLoading = false;
           state.modal.contactsLoaded = true;
@@ -2339,9 +2341,23 @@
               </div>
 
               <div class="card-soft stack">
-                <div style="font-weight:700; font-size:0.82rem;">1人ずつ手入力で追加</div>
-                <input id="invite-member-name" type="text" placeholder="表示名（例：佐藤 健一）" />
-                <input id="invite-member-email" type="email" placeholder="メールアドレス（例：sato@gmail.com）" />
+                <div class="section-top">
+                  <div style="font-weight:700; font-size:0.82rem;">1人ずつ追加（表示名で連絡先候補を自動検索）</div>
+                  ${state.cachedContacts.length ? `<span class="tag">連絡先 ${state.cachedContacts.length}件 連携済み</span>` : ""}
+                </div>
+                <input
+                  id="invite-member-name"
+                  type="text"
+                  value="${escapeHtml(modal.draftInviteName || "")}"
+                  placeholder="表示名を入力（例：佐藤）→ 連絡先から候補を表示"
+                />
+                <div id="invite-contact-suggestions"></div>
+                <input
+                  id="invite-member-email"
+                  type="email"
+                  value="${escapeHtml(modal.draftInviteEmail || "")}"
+                  placeholder="メールアドレス（候補をタップすると自動入力）"
+                />
                 <button class="primary" data-action="add-allowed-member">許可リストに追加する</button>
               </div>
 
@@ -3108,6 +3124,94 @@
         });
       });
 
+      function renderInviteSuggestions() {
+        const box = document.getElementById("invite-contact-suggestions");
+        const nameEl = document.getElementById("invite-member-name");
+        const emailEl = document.getElementById("invite-member-email");
+        if (!box || !nameEl) return;
+
+        const keyword = nameEl.value.trim().toLowerCase();
+        if (!keyword) {
+          box.innerHTML = "";
+          return;
+        }
+
+        if (!state.cachedContacts.length) {
+          box.innerHTML = `
+            <div class="muted" style="font-size:0.74rem; padding:4px 2px;">
+              ※ 上の「📥 Google連絡先を読み込む」を一度押すと、表示名から自動でアドレス候補を検索できます。
+            </div>
+          `;
+          return;
+        }
+
+        const hits = state.cachedContacts
+          .filter((c) => {
+            const n = (c.name || "").toLowerCase();
+            const em = (c.email || "").toLowerCase();
+            return n.includes(keyword) || em.includes(keyword);
+          })
+          .slice(0, 6);
+
+        if (!hits.length) {
+          box.innerHTML = `<div class="muted" style="font-size:0.74rem; padding:2px;">一致する連絡先候補はありません（そのまま手入力で追加できます）。</div>`;
+          return;
+        }
+
+        box.innerHTML = `
+          <div class="stack" style="gap:6px; background:#fff; border:1px solid var(--border); border-radius:10px; padding:8px;">
+            <div class="muted" style="font-size:0.72rem;">候補をタップすると名前とメールアドレスを自動入力します：</div>
+            ${hits.map((c) => `
+              <button
+                type="button"
+                class="small"
+                style="text-align:left; display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%;"
+                data-pick-invite-contact-email="${escapeHtml(c.email)}"
+                data-pick-invite-contact-name="${escapeHtml(c.name)}"
+              >
+                <span style="font-weight:700;">👤 ${escapeHtml(c.name)}</span>
+                <span class="muted" style="font-size:0.72rem; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.email)}</span>
+              </button>
+            `).join("")}
+          </div>
+        `;
+
+        box.querySelectorAll("[data-pick-invite-contact-email]").forEach((pickBtn) => {
+          pickBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const pickedName = pickBtn.getAttribute("data-pick-invite-contact-name") || "";
+            const pickedEmail = pickBtn.getAttribute("data-pick-invite-contact-email") || "";
+            nameEl.value = pickedName;
+            if (emailEl) emailEl.value = pickedEmail;
+            if (state.modal && state.modal.type === "invite-members") {
+              state.modal.draftInviteName = pickedName;
+              state.modal.draftInviteEmail = pickedEmail;
+            }
+            box.innerHTML = "";
+          });
+        });
+      }
+
+      const inviteNameInput = document.getElementById("invite-member-name");
+      if (inviteNameInput) {
+        inviteNameInput.addEventListener("input", () => {
+          if (state.modal && state.modal.type === "invite-members") {
+            state.modal.draftInviteName = inviteNameInput.value;
+          }
+          renderInviteSuggestions();
+        });
+        renderInviteSuggestions();
+      }
+
+      const inviteEmailInput = document.getElementById("invite-member-email");
+      if (inviteEmailInput) {
+        inviteEmailInput.addEventListener("input", () => {
+          if (state.modal && state.modal.type === "invite-members") {
+            state.modal.draftInviteEmail = inviteEmailInput.value;
+          }
+        });
+      }
+
       document.querySelectorAll("[data-bulk-check]").forEach((cb) => {
         cb.addEventListener("change", () => {
           const rid = cb.getAttribute("data-bulk-check");
@@ -3248,12 +3352,17 @@
         state.modal = {
           type: "invite-members",
           contactsLoading: false,
-          contactsLoaded: false,
+          contactsLoaded: state.cachedContacts.length > 0,
           contactsError: "",
-          contactsList: [],
-          selectedContactEmails: []
+          contactsList: [...state.cachedContacts],
+          selectedContactEmails: [],
+          draftInviteName: "",
+          draftInviteEmail: ""
         };
         render();
+        if (!state.cachedContacts.length) {
+          await loadGoogleContactsIntoInviteModal();
+        }
         return;
       }
 
@@ -3319,6 +3428,12 @@
           });
           if (nameEl) nameEl.value = "";
           if (emailEl) emailEl.value = "";
+          if (state.modal && state.modal.type === "invite-members") {
+            state.modal.draftInviteName = "";
+            state.modal.draftInviteEmail = "";
+          }
+          const sugBox = document.getElementById("invite-contact-suggestions");
+          if (sugBox) sugBox.innerHTML = "";
           showToast(`${name}（${email}）を許可リストに登録しました。`);
         } catch (err) {
           showToast("登録エラー：" + err.message);
