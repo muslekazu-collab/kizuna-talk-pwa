@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e3a5f" />
-  <title>絆トーク PWA（Ver22 本気モード・全機能版）</title>
+  <title>絆トーク PWA（Ver23 本気モード・Google連絡先連携版）</title>
   <style>
     :root {
       --bg: #f3f5f8;
@@ -789,6 +789,8 @@
       appId: "1:243139441567:web:6ddaf36de2269fcdaf43aa"
     };
 
+    const CONTACTS_SCOPE = "https://www.googleapis.com/auth/contacts.readonly";
+
     const isConfigured =
       FIREBASE_CONFIG.apiKey &&
       !FIREBASE_CONFIG.apiKey.startsWith("YOUR_") &&
@@ -853,6 +855,7 @@
       accessDeniedEmail: "",
       authError: "",
       emailLinkSentTo: "",
+      googleAccessToken: "",
       fontSizeId: FONT_SCALES.some((f) => f.id === savedFontId) ? savedFontId : "medium",
       activeTopTab: "all",
       selectedCategoryId: "all",
@@ -948,7 +951,7 @@
       toastTimer = setTimeout(() => {
         toastText = "";
         render();
-      }, 3000);
+      }, 3200);
     }
 
     function escapeHtml(str) {
@@ -963,7 +966,7 @@
       const safeText = escapeHtml(text);
       const q = (query || "").trim();
       if (!q) return safeText;
-      const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const escapedQ = q.replace(/[.*+?^${}()|[\]\]/g, "\$&");
       const regex = new RegExp(`(${escapedQ})`, "gi");
       return safeText.replace(regex, "<mark>$1</mark>");
     }
@@ -1036,32 +1039,113 @@
       return found ? found.emojis : EMOJI_CATEGORIES[0].emojis;
     }
 
-    function parseBulkMembersInput(rawText) {
-      const lines = String(rawText || "").split(/\r?\n/);
-      const parsed = [];
-      const errors = [];
+    async function requestGoogleContactsToken() {
+      const provider = new GoogleAuthProvider();
+      provider.addScope(CONTACTS_SCOPE);
+      const result = await signInWithPopup(auth, provider);
+      const credential = GoogleAuthProvider.credentialFromResult(result);
+      const token = credential && credential.accessToken ? credential.accessToken : "";
+      if (!token) {
+        throw new Error("Google連絡先用のアクセストークンを取得できませんでした。");
+      }
+      state.googleAccessToken = token;
+      return token;
+    }
 
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (!line) continue;
+    async function fetchGoogleContactsList(accessToken) {
+      const items = [];
+      let pageToken = "";
+      let guard = 0;
 
-        let name = "";
-        let email = "";
-        const emailMatch = line.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
-        if (emailMatch) {
-          email = emailMatch[0].trim().toLowerCase();
-          name = line
-            .replace(emailMatch[0], "")
-            .replace(/[<>(),;:\t]+/g, " ")
-            .trim();
-          if (!name) name = email.split("@")[0];
-          parsed.push({ name, email });
-        } else {
-          errors.push(line);
+      while (guard < 5) {
+        guard += 1;
+        const url = new URL("https://people.googleapis.com/v1/people/me/connections");
+        url.searchParams.set("personFields", "names,emailAddresses");
+        url.searchParams.set("pageSize", "200");
+        if (pageToken) url.searchParams.set("pageToken", pageToken);
+
+        const res = await fetch(url.toString(), {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+
+        if (!res.ok) {
+          let detail = "";
+          try {
+            const errJson = await res.json();
+            detail = errJson.error && errJson.error.message ? errJson.error.message : "";
+          } catch (_) {}
+          throw new Error(
+            detail ||
+            `People API の呼び出しに失敗しました（HTTP ${res.status}）。Google Cloud Console で Google People API が有効か確認してください。`
+          );
         }
+
+        const data = await res.json();
+        const connections = Array.isArray(data.connections) ? data.connections : [];
+
+        for (const person of connections) {
+          const emails = Array.isArray(person.emailAddresses) ? person.emailAddresses : [];
+          const names = Array.isArray(person.names) ? person.names : [];
+          const displayName =
+            (names[0] && (names[0].displayName || names[0].givenName)) || "";
+
+          for (const emObj of emails) {
+            const addr = (emObj.value || "").trim().toLowerCase();
+            if (!addr) continue;
+            if (!items.some((x) => x.email === addr)) {
+              items.push({
+                email: addr,
+                name: displayName || addr.split("@")[0]
+              });
+            }
+          }
+        }
+
+        if (!data.nextPageToken) break;
+        pageToken = data.nextPageToken;
       }
 
-      return { parsed, errors };
+      items.sort((a, b) => a.name.localeCompare(b.name, "ja"));
+      return items;
+    }
+
+    async function loadGoogleContactsIntoInviteModal() {
+      if (!state.modal || state.modal.type !== "invite-members") return;
+      state.modal.contactsLoading = true;
+      state.modal.contactsError = "";
+      render();
+
+      try {
+        let token = state.googleAccessToken;
+        if (!token) {
+          token = await requestGoogleContactsToken();
+        }
+        let list;
+        try {
+          list = await fetchGoogleContactsList(token);
+        } catch (firstErr) {
+          token = await requestGoogleContactsToken();
+          list = await fetchGoogleContactsList(token);
+        }
+
+        const existingEmails = new Set(state.allowedMembersList.map((m) => (m.email || "").toLowerCase()));
+        if (state.modal && state.modal.type === "invite-members") {
+          state.modal.contactsLoading = false;
+          state.modal.contactsLoaded = true;
+          state.modal.contactsError = "";
+          state.modal.contactsList = list;
+          state.modal.selectedContactEmails = list
+            .filter((c) => !existingEmails.has(c.email))
+            .map((c) => c.email);
+          render();
+        }
+      } catch (err) {
+        if (state.modal && state.modal.type === "invite-members") {
+          state.modal.contactsLoading = false;
+          state.modal.contactsError = err.message || String(err);
+          render();
+        }
+      }
     }
 
     function compressImageFile(file, maxEdge = 960, quality = 0.78) {
@@ -1571,7 +1655,7 @@
           <header class="app-header">
             <div class="brand">
               <div class="brand-badge">本気モード</div>
-              <div class="brand-title">絆トーク PWA（Ver22）</div>
+              <div class="brand-title">絆トーク PWA（Ver23）</div>
             </div>
           </header>
           <main class="content">
@@ -1638,7 +1722,7 @@
       return `
         <header class="app-header">
           <div class="brand">
-            <div class="brand-badge">Ver22</div>
+            <div class="brand-badge">Ver23</div>
             <div>
               <div class="brand-title">絆トーク PWA（本気モード）</div>
               <div class="brand-sub">Firebase 接続設定ガイド</div>
@@ -1660,7 +1744,7 @@
           <div class="brand">
             <div class="brand-badge">本気モード</div>
             <div>
-              <div class="brand-title">絆トーク PWA（Ver22）</div>
+              <div class="brand-title">絆トーク PWA（Ver23）</div>
               <div class="brand-sub">招待制・クラウドリアルタイム同期</div>
             </div>
           </div>
@@ -2188,6 +2272,10 @@
     function renderModal(modal) {
       if (modal.type === "invite-members") {
         const meEmail = myEmailLower();
+        const existingSet = new Set(state.allowedMembersList.map((m) => (m.email || "").toLowerCase()));
+        const contactsList = Array.isArray(modal.contactsList) ? modal.contactsList : [];
+        const selectedSet = new Set(modal.selectedContactEmails || []);
+
         return `
           <div class="modal-backdrop" data-modal-backdrop="true">
             <div class="modal-panel" onclick="event.stopPropagation()">
@@ -2196,20 +2284,68 @@
                 <button class="small" data-action="close-modal">閉じる</button>
               </div>
               <p class="muted" style="margin:0;">
-                1人ずつの追加に加えて、複数行をまとめて貼り付けて一括登録できます（1行に1人：「山田 太郎, yamada@example.com」やメールアドレスのみでも可）。
+                Google連絡先（People API）から読み込んで複数選択するか、手入力で許可リストへ追加できます。
               </p>
+
               <div class="card-soft stack">
-                <div style="font-weight:700; font-size:0.82rem;">1人ずつ追加</div>
+                <div class="section-top">
+                  <strong style="font-size:0.85rem;">📇 Google連絡先から読み込んで選択</strong>
+                  <button type="button" class="small accent" data-action="load-google-contacts" ${modal.contactsLoading ? "disabled" : ""}>
+                    ${modal.contactsLoading ? "読み込み中..." : (modal.contactsLoaded ? "🔄 再読み込み" : "📥 Google連絡先を読み込む")}
+                  </button>
+                </div>
+                <div class="muted" style="font-size:0.72rem;">
+                  ※ 初回はGoogle連絡先の読み取り許可（<code class="inline">contacts.readonly</code>）画面が開きます。Cloud側で People API 有効化が必要です。
+                </div>
+
+                ${modal.contactsError ? `
+                  <div class="error-banner">${escapeHtml(modal.contactsError)}</div>
+                ` : ""}
+
+                ${modal.contactsLoaded ? `
+                  <div class="section-top">
+                    <strong style="font-size:0.8rem;">選択中：${selectedSet.size}人（全${contactsList.length}件）</strong>
+                    <div class="row-gap">
+                      <button type="button" class="small" data-action="google-contacts-select-all">全選択</button>
+                      <button type="button" class="small" data-action="google-contacts-clear">解除</button>
+                    </div>
+                  </div>
+                  ${contactsList.length ? `
+                    <div class="stack" style="max-height:200px; overflow-y:auto;">
+                      ${contactsList.map((c) => {
+                        const already = existingSet.has(c.email);
+                        const checked = selectedSet.has(c.email);
+                        return `
+                          <label class="check-row">
+                            <input type="checkbox" ${checked ? "checked" : ""} data-google-contact-email="${escapeHtml(c.email)}" />
+                            <div style="min-width:0; flex:1;">
+                              <div style="font-weight:700; font-size:0.82rem;">
+                                ${escapeHtml(c.name)}
+                                ${already ? `<span class="tag">登録済み</span>` : ""}
+                              </div>
+                              <div class="muted" style="font-size:0.72rem; word-break:break-all;">${escapeHtml(c.email)}</div>
+                            </div>
+                          </label>
+                        `;
+                      }).join("")}
+                    </div>
+                    <button type="button" class="primary" data-action="add-selected-google-contacts" ${selectedSet.size === 0 ? "disabled" : ""}>
+                      選択した${selectedSet.size}人を許可リストに追加する
+                    </button>
+                  ` : `
+                    <div class="muted" style="font-size:0.78rem;">メールアドレス付きの連絡先が見つかりませんでした。</div>
+                  `}
+                ` : ""}
+              </div>
+
+              <div class="card-soft stack">
+                <div style="font-weight:700; font-size:0.82rem;">1人ずつ手入力で追加</div>
                 <input id="invite-member-name" type="text" placeholder="表示名（例：佐藤 健一）" />
                 <input id="invite-member-email" type="email" placeholder="メールアドレス（例：sato@gmail.com）" />
                 <button class="primary" data-action="add-allowed-member">許可リストに追加する</button>
               </div>
-              <div class="card-soft stack">
-                <div style="font-weight:700; font-size:0.82rem;">複数人をまとめて追加（1行1人）</div>
-                <textarea id="invite-bulk-textarea" rows="4" placeholder="例：&#10;佐藤 健一, sato@example.com&#10;鈴木 花子, suzuki@example.com&#10;takahashi@example.com"></textarea>
-                <button class="accent" data-action="add-allowed-members-bulk">まとめて許可リストに追加する</button>
-              </div>
-              <div class="stack" style="max-height:220px; overflow-y:auto;">
+
+              <div class="stack" style="max-height:200px; overflow-y:auto;">
                 <div style="font-weight:700; font-size:0.82rem;">現在の許可メンバー（${state.allowedMembersList.length}人）</div>
                 ${state.allowedMembersList.map((m) => {
                   const isSelf = m.email === meEmail;
@@ -2960,6 +3096,18 @@
         });
       });
 
+      document.querySelectorAll("[data-google-contact-email]").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          if (!state.modal || state.modal.type !== "invite-members") return;
+          const em = cb.getAttribute("data-google-contact-email");
+          const set = new Set(state.modal.selectedContactEmails || []);
+          if (cb.checked) set.add(em);
+          else set.delete(em);
+          state.modal.selectedContactEmails = Array.from(set);
+          render();
+        });
+      });
+
       document.querySelectorAll("[data-bulk-check]").forEach((cb) => {
         cb.addEventListener("change", () => {
           const rid = cb.getAttribute("data-bulk-check");
@@ -3022,6 +3170,7 @@
         await teardownCall(true);
         cleanupListeners();
         state.activeRoomId = null;
+        state.googleAccessToken = "";
         await signOut(auth);
         return;
       }
@@ -3096,8 +3245,59 @@
       }
 
       if (action === "open-invite-modal") {
-        state.modal = { type: "invite-members" };
+        state.modal = {
+          type: "invite-members",
+          contactsLoading: false,
+          contactsLoaded: false,
+          contactsError: "",
+          contactsList: [],
+          selectedContactEmails: []
+        };
         render();
+        return;
+      }
+
+      if (action === "load-google-contacts") {
+        await loadGoogleContactsIntoInviteModal();
+        return;
+      }
+
+      if (action === "google-contacts-select-all") {
+        if (!state.modal || state.modal.type !== "invite-members") return;
+        state.modal.selectedContactEmails = (state.modal.contactsList || []).map((c) => c.email);
+        render();
+        return;
+      }
+
+      if (action === "google-contacts-clear") {
+        if (!state.modal || state.modal.type !== "invite-members") return;
+        state.modal.selectedContactEmails = [];
+        render();
+        return;
+      }
+
+      if (action === "add-selected-google-contacts") {
+        if (!state.modal || state.modal.type !== "invite-members") return;
+        const selectedSet = new Set(state.modal.selectedContactEmails || []);
+        const targets = (state.modal.contactsList || []).filter((c) => selectedSet.has(c.email));
+        if (!targets.length) {
+          showToast("追加する連絡先を1人以上選択してください。");
+          return;
+        }
+        try {
+          const nowTs = Date.now();
+          for (const item of targets) {
+            await setDoc(doc(db, "allowedMembers", item.email), {
+              name: item.name,
+              active: true,
+              invitedBy: meEmail,
+              createdAt: nowTs
+            });
+          }
+          showToast(`Google連絡先から${targets.length}人を許可リストに追加しました。`);
+        } catch (err) {
+          showToast("追加エラー：" + err.message);
+        }
         return;
       }
 
@@ -3126,33 +3326,6 @@
         return;
       }
 
-      if (action === "add-allowed-members-bulk") {
-        const bulkEl = document.getElementById("invite-bulk-textarea");
-        const raw = bulkEl ? bulkEl.value : "";
-        const { parsed, errors } = parseBulkMembersInput(raw);
-        if (!parsed.length) {
-          showToast("有効なメールアドレスが見つかりませんでした。");
-          return;
-        }
-        try {
-          const nowTs = Date.now();
-          for (const item of parsed) {
-            await setDoc(doc(db, "allowedMembers", item.email), {
-              name: item.name,
-              active: true,
-              invitedBy: meEmail,
-              createdAt: nowTs
-            });
-          }
-          if (bulkEl) bulkEl.value = "";
-          const errNote = errors.length ? `（${errors.length}行は形式不正でスキップ）` : "";
-          showToast(`${parsed.length}人を許可リストに追加しました${errNote}。`);
-        } catch (err) {
-          showToast("一括登録エラー：" + err.message);
-        }
-        return;
-      }
-
       if (action === "confirm-delete-allowed-member") {
         const email = btn.getAttribute("data-member-email");
         if (!email || email === meEmail) {
@@ -3169,7 +3342,14 @@
         if (!email || email === meEmail) return;
         try {
           await deleteDoc(doc(db, "allowedMembers", email));
-          state.modal = { type: "invite-members" };
+          state.modal = {
+            type: "invite-members",
+            contactsLoading: false,
+            contactsLoaded: false,
+            contactsError: "",
+            contactsList: [],
+            selectedContactEmails: []
+          };
           showToast(`${email} を許可リストから削除しました。`);
           render();
         } catch (err) {
