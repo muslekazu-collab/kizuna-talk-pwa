@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e3a5f" />
-  <title>絆トーク PWA（Ver20 本気モード）</title>
+  <title>絆トーク PWA（Ver21 本気モード・全機能版）</title>
   <style>
     :root {
       --bg: #f3f5f8;
@@ -207,6 +207,18 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+    }
+
+    .incoming-call-banner {
+      background: #1e3a5f;
+      color: #fff;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 20px rgba(30, 58, 95, 0.28);
     }
 
     .error-banner {
@@ -458,6 +470,37 @@
       border: 1px dashed currentColor;
     }
 
+    .msg-photo-img {
+      display: block;
+      width: 100%;
+      max-width: 260px;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-top: 6px;
+      background: #fff;
+    }
+
+    .photo-draft-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .photo-draft-preview img {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
     .stamp-card {
       display: inline-flex;
       flex-direction: column;
@@ -596,13 +639,19 @@
       gap: 6px;
     }
     .album-thumb {
-      height: 76px;
+      height: 96px;
       border-radius: 9px;
       background: linear-gradient(135deg, #dbeafe, #dcfce7);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 28px;
+      overflow: hidden;
+    }
+    .album-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
     .modal-backdrop {
@@ -688,6 +737,7 @@
   <div id="app" class="app-shell">
     <div style="padding:24px; text-align:center; color:#64748b;">読み込み中...</div>
   </div>
+  <audio id="remote-call-audio" autoplay playsinline style="display:none;"></audio>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
@@ -713,21 +763,17 @@
       deleteDoc,
       onSnapshot,
       query,
-      orderBy,
-      serverTimestamp
+      orderBy
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-    // =========================================================================
-    // 【重要】Firebase コンソールで取得したご自身の firebaseConfig に書き換えてください
-    // =========================================================================
-   const FIREBASE_CONFIG = {
-    apiKey: "AIzaSyAQFyYXssi4AaiQpiiZ1N1UJXyJf0KB9a8",
-    authDomain: "kizuna-talk-pwa.firebaseapp.com",
-    projectId: "kizuna-talk-pwa",
-    storageBucket: "kizuna-talk-pwa.firebasestorage.app",
-    messagingSenderId: "243139441567",
-    appId: "1:243139441567:web:6ddaf36de2269fcdaf43aa"
-  };
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAQFyYXssi4AaiQpiiZ1N1UJXyJf0KB9a8",
+      authDomain: "kizuna-talk-pwa.firebaseapp.com",
+      projectId: "kizuna-talk-pwa",
+      storageBucket: "kizuna-talk-pwa.firebasestorage.app",
+      messagingSenderId: "243139441567",
+      appId: "1:243139441567:web:6ddaf36de2269fcdaf43aa"
+    };
 
     const isConfigured =
       FIREBASE_CONFIG.apiKey &&
@@ -771,6 +817,12 @@
       { id: "st-6", emoji: "🚗", caption: "今から向かいます", bgColor: "#f1f5f9", isCustom: false, createdBy: "標準" }
     ];
 
+    const RTC_SERVERS = {
+      iceServers: [
+        { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }
+      ]
+    };
+
     const state = {
       configReady: isConfigured,
       authLoading: isConfigured,
@@ -790,6 +842,7 @@
       selectedStampId: null,
       draftMessageText: "",
       draftPhotoTitle: "",
+      draftPhotoDataUrl: "",
       bulkSelectMode: false,
       selectedRoomIds: [],
       noticeBanner: "",
@@ -798,7 +851,10 @@
       categories: [],
       rooms: [],
       activeRoomMessages: [],
-      allowedMembersList: []
+      allowedMembersList: [],
+      incomingCall: null,
+      callStatus: "",
+      callMuted: false
     };
 
     let app = null;
@@ -809,6 +865,13 @@
     let unsubStamps = null;
     let unsubAllowedMembers = null;
     let unsubActiveMessages = null;
+    let unsubCalls = null;
+    let unsubCurrentCallDoc = null;
+    let unsubOfferCandidates = null;
+    let unsubAnswerCandidates = null;
+    let peerConnection = null;
+    let localStream = null;
+    let activeCallId = null;
     let toastTimer = null;
     let toastText = "";
 
@@ -907,12 +970,283 @@
       return found ? found.emojis : EMOJI_CATEGORIES[0].emojis;
     }
 
+    function compressImageFile(file, maxEdge = 960, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("ファイルの読み込みに失敗しました"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("画像の解析に失敗しました"));
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxEdge || h > maxEdge) {
+              if (w >= h) {
+                h = Math.round((h * maxEdge) / w);
+                w = maxEdge;
+              } else {
+                w = Math.round((w * maxEdge) / h);
+                h = maxEdge;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function teardownCall(updateRemoteStatus = false) {
+      if (unsubCurrentCallDoc) { unsubCurrentCallDoc(); unsubCurrentCallDoc = null; }
+      if (unsubOfferCandidates) { unsubOfferCandidates(); unsubOfferCandidates = null; }
+      if (unsubAnswerCandidates) { unsubAnswerCandidates(); unsubAnswerCandidates = null; }
+
+      if (updateRemoteStatus && activeCallId && db) {
+        try {
+          await updateDoc(doc(db, "calls", activeCallId), {
+            status: "ended",
+            endedAt: Date.now()
+          });
+        } catch (_) {}
+      }
+
+      if (peerConnection) {
+        try { peerConnection.close(); } catch (_) {}
+        peerConnection = null;
+      }
+
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
+      }
+
+      const audioEl = document.getElementById("remote-call-audio");
+      if (audioEl) audioEl.srcObject = null;
+
+      activeCallId = null;
+      state.callStatus = "";
+      state.callMuted = false;
+      state.incomingCall = null;
+      if (state.modal && state.modal.type === "ip-call") {
+        state.modal = null;
+      }
+      render();
+    }
+
+    async function startOutgoingCall(room) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("このブラウザは音声通話（マイク取得）に対応していません。");
+        return;
+      }
+
+      await teardownCall(false);
+      state.callStatus = "マイクの準備中...";
+      state.modal = { type: "ip-call", roomId: room.id, peerName: room.title };
+      render();
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      } catch (err) {
+        await teardownCall(false);
+        showToast("マイクの使用が許可されませんでした（ブラウザのマイク権限を確認してください）。");
+        return;
+      }
+
+      try {
+        peerConnection = new RTCPeerConnection(RTC_SERVERS);
+        localStream.getTracks().forEach((track) => peerConnection.addTrack(track, localStream));
+
+        const remoteStream = new MediaStream();
+        peerConnection.ontrack = (event) => {
+          event.streams[0].getTracks().forEach((track) => remoteStream.addTrack(track));
+          const audioEl = document.getElementById("remote-call-audio");
+          if (audioEl) {
+            audioEl.srcObject = remoteStream;
+            audioEl.play().catch(() => {});
+          }
+        };
+
+        const callDocRef = doc(collection(db, "calls"));
+        activeCallId = callDocRef.id;
+        const offerCandidatesCol = collection(callDocRef, "offerCandidates");
+        const answerCandidatesCol = collection(callDocRef, "answerCandidates");
+
+        peerConnection.onicecandidate = (event) => {
+          if (event.candidate) {
+            addDoc(offerCandidatesCol, event.candidate.toJSON()).catch(() => {});
+          }
+        };
+
+        peerConnection.onconnectionstatechange = () => {
+          if (!peerConnection) return;
+          if (peerConnection.connectionState === "connected") {
+            state.callStatus = "通話中（音声接続済み）";
+            render();
+          } else if (peerConnection.connectionState === "disconnected" || peerConnection.connectionState === "failed") {
+            teardownCall(true);
+            showToast("通話が切断されました。");
+          }
+        };
+
+        const offerDescription = await peerConnection.createOffer();
+        await peerConnection.setLocalDescription(offerDescription);
+
+        await setDoc(callDocRef, {
+          roomId: room.id,
+          callerName: myDisplayName(),
+          callerEmail: myEmailLower(),
+          calleeName: room.title,
+          status: "ringing",
+          createdAt: Date.now(),
+          offer: {
+            type: offerDescription.type,
+            sdp: offerDescription.sdp
+          }
+        });
+
+        state.callStatus = `${room.title} を呼び出し中...（相手が画面を開くと応答できます）`;
+        render();
+
+        unsubCurrentCallDoc = onSnapshot(callDocRef, async (snap) => {
+          const data = snap.data();
+          if (!data) return;
+          if (data.status === "ended") {
+            await teardownCall(false);
+            showToast("相手が通話を終了しました。");
+            return;
+          }
+          if (peerConnection && !peerConnection.currentRemoteDescription && data.answer) {
+            await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
+            state.callStatus = "通話中（音声接続済み）";
+            render();
+          }
+        });
+
+        unsubAnswerCandidates = onSnapshot(answerCandidatesCol, (snap) => {
+          snap.docChanges().forEach((change) => {
+            if (change.type === "added" && peerConnection) {
+              peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data())).catch(() => {});
+            }
+          });
+        });
+      } catch (err) {
+        await teardownCall(true);
+        showToast("通話の開始に失敗しました：" + (err.message || err));
+      }
+    }
+
+    async function answerIncomingCall(callData) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("このブラウザは音声通話に対応していません。");
+        return;
+      }
+
+      await teardownCall(false);
+      activeCallId = callData.id;
+      state.callStatus = "通話に接続中...";
+      state.modal = { type: "ip-call", roomId: callData.roomId, peerName: callData.callerName };
+      render();
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      } catch (err) {
+        await teardownCall(true);
+        showToast("マイクの使用が許可されませんでした。");
+        return;
+      }
+
+      try {
+        peerConnection = new RTCPeerConnection(RTC_SERVERS);
+        localStream.getTracks().forEach((track) => peerConnection.addTrack(track, localStream));
+
+        const remoteStream = new MediaStream();
+        peerConnection.ontrack = (event) => {
+          event.streams[0].getTracks().forEach((track) => remoteStream.addTrack(track));
+          const audioEl = document.getElementById("remote-call-audio");
+          if (audioEl) {
+            audioEl.srcObject = remoteStream;
+            audioEl.play().catch(() => {});
+          }
+        };
+
+        const callDocRef = doc(db, "calls", callData.id);
+        const offerCandidatesCol = collection(callDocRef, "offerCandidates");
+        const answerCandidatesCol = collection(callDocRef, "answerCandidates");
+
+        peerConnection.onicecandidate = (event) => {
+          if (event.candidate) {
+            addDoc(answerCandidatesCol, event.candidate.toJSON()).catch(() => {});
+          }
+        };
+
+        peerConnection.onconnectionstatechange = () => {
+          if (!peerConnection) return;
+          if (peerConnection.connectionState === "connected") {
+            state.callStatus = "通話中（音声接続済み）";
+            render();
+          } else if (peerConnection.connectionState === "disconnected" || peerConnection.connectionState === "failed") {
+            teardownCall(true);
+            showToast("通話が切断されました。");
+          }
+        };
+
+        const latestSnap = await getDoc(callDocRef);
+        const latestData = latestSnap.data();
+        if (!latestData || !latestData.offer) {
+          await teardownCall(false);
+          showToast("発信がキャンセルされました。");
+          return;
+        }
+
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(latestData.offer));
+        const answerDescription = await peerConnection.createAnswer();
+        await peerConnection.setLocalDescription(answerDescription);
+
+        await updateDoc(callDocRef, {
+          status: "connected",
+          answer: {
+            type: answerDescription.type,
+            sdp: answerDescription.sdp
+          }
+        });
+
+        state.callStatus = "通話中（音声接続済み）";
+        render();
+
+        unsubOfferCandidates = onSnapshot(offerCandidatesCol, (snap) => {
+          snap.docChanges().forEach((change) => {
+            if (change.type === "added" && peerConnection) {
+              peerConnection.addIceCandidate(new RTCIceCandidate(change.doc.data())).catch(() => {});
+            }
+          });
+        });
+
+        unsubCurrentCallDoc = onSnapshot(callDocRef, async (snap) => {
+          const data = snap.data();
+          if (data && data.status === "ended") {
+            await teardownCall(false);
+            showToast("通話が終了しました。");
+          }
+        });
+      } catch (err) {
+        await teardownCall(true);
+        showToast("応答に失敗しました：" + (err.message || err));
+      }
+    }
+
     function cleanupListeners() {
       if (unsubRooms) { unsubRooms(); unsubRooms = null; }
       if (unsubCategories) { unsubCategories(); unsubCategories = null; }
       if (unsubStamps) { unsubStamps(); unsubStamps = null; }
       if (unsubAllowedMembers) { unsubAllowedMembers(); unsubAllowedMembers = null; }
       if (unsubActiveMessages) { unsubActiveMessages(); unsubActiveMessages = null; }
+      if (unsubCalls) { unsubCalls(); unsubCalls = null; }
     }
 
     async function seedInitialDataIfEmpty() {
@@ -954,7 +1288,7 @@
           categoryId: null,
           members: [meName],
           lastTime: nowStr,
-          lastPreview: `${meName}: 絆トーク（本気モード）を開始しました！`,
+          lastPreview: `${meName}: 絆トークを開始しました！`,
           updatedAt: nowTs,
           albums: [],
           polls: [],
@@ -965,8 +1299,9 @@
           senderEmail: myEmailLower(),
           time: nowStr,
           createdAt: nowTs,
-          text: "絆トーク（本気モード）を開始しました！上部の「👥 招待」から仲間のメールアドレスを追加できます。",
+          text: "絆トークを開始しました！上部の「👥 招待」から仲間のメールアドレスを追加できます。",
           photo: null,
+          photoDataUrl: null,
           stamp: { emoji: "🎉", caption: "スタート！", bgColor: "#dcfce7" }
         });
       }
@@ -996,11 +1331,33 @@
           members: [],
           ...d.data()
         }));
+        if (state.activeRoomId && !state.rooms.some((r) => r.id === state.activeRoomId)) {
+          state.activeRoomId = null;
+          state.activeRoomMessages = [];
+        }
         render();
       });
 
       unsubAllowedMembers = onSnapshot(collection(db, "allowedMembers"), (snap) => {
         state.allowedMembersList = snap.docs.map((d) => ({ email: d.id, ...d.data() }));
+        render();
+      });
+
+      unsubCalls = onSnapshot(collection(db, "calls"), (snap) => {
+        const meEmail = myEmailLower();
+        const meName = myDisplayName();
+        const now = Date.now();
+        const ringingList = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((c) => {
+            if (c.status !== "ringing") return false;
+            if (c.callerEmail === meEmail) return false;
+            if (now - (c.createdAt || 0) > 120000) return false;
+            return c.calleeName === meName || !c.calleeName;
+          })
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        state.incomingCall = ringingList.length && !activeCallId ? ringingList[0] : null;
         render();
       });
     }
@@ -1033,7 +1390,6 @@
       auth = getAuth(app);
       db = getFirestore(app);
 
-      // メールリンクログインの完了処理
       if (isSignInWithEmailLink(auth, window.location.href)) {
         let email = window.localStorage.getItem("kizuna_email_for_signin");
         if (!email) {
@@ -1081,7 +1437,7 @@
           startRealtimeSync();
           render();
         } catch (err) {
-          state.authError = "許可リストの確認中にエラーが発生しました（FirestoreルールやallowedMembers登録を確認してください）：" + (err.message || err);
+          state.authError = "許可リストの確認中にエラーが発生しました：" + (err.message || err);
           render();
         }
       });
@@ -1102,7 +1458,7 @@
           <header class="app-header">
             <div class="brand">
               <div class="brand-badge">本気モード</div>
-              <div class="brand-title">絆トーク PWA（Ver20）</div>
+              <div class="brand-title">絆トーク PWA（Ver21）</div>
             </div>
           </header>
           <main class="content">
@@ -1129,6 +1485,18 @@
       root.innerHTML = `
         ${renderAppHeader(activeRoom)}
         <main class="content">
+          ${state.incomingCall ? `
+            <div class="incoming-call-banner">
+              <div>
+                <div style="font-weight:700; font-size:14px;">📞 ${escapeHtml(state.incomingCall.callerName)} さんから着信中</div>
+                <div style="font-size:12px; opacity:0.85;">音声通話の呼び出しが届いています</div>
+              </div>
+              <div class="row-gap">
+                <button class="small accent" data-action="answer-incoming-call">応答する</button>
+                <button class="small danger" data-action="decline-incoming-call">拒否</button>
+              </div>
+            </div>
+          ` : ""}
           ${state.noticeBanner ? `
             <div class="notice-banner">
               <span>${escapeHtml(state.noticeBanner)}</span>
@@ -1156,7 +1524,7 @@
       return `
         <header class="app-header">
           <div class="brand">
-            <div class="brand-badge">Ver20</div>
+            <div class="brand-badge">Ver21</div>
             <div>
               <div class="brand-title">絆トーク PWA（本気モード）</div>
               <div class="brand-sub">Firebase 接続設定ガイド</div>
@@ -1165,18 +1533,8 @@
         </header>
         <main class="content">
           <div class="card stack">
-            <h2 class="section-heading">🔧 あと1ステップで本気モードが起動します</h2>
-            <p class="muted" style="margin:0;">
-              このHTMLファイル内の <code class="inline">FIREBASE_CONFIG</code> に、Firebase コンソールで作成したプロジェクトの設定値を貼り付けると、クラウド同期と招待制ログインが有効になります。
-            </p>
-            <div class="card-soft stack" style="font-size:13px;">
-              <div><strong>1. Firebase コンソールで「ウェブアプリ（&lt;/&gt;）」を登録</strong></div>
-              <div>表示された <code class="inline">apiKey</code> や <code class="inline">projectId</code> などをコピーし、このファイルの <code class="inline">FIREBASE_CONFIG</code> に上書きします。</div>
-              <div><strong>2. Authentication でログイン方法を有効化</strong></div>
-              <div>「Google」および「メール/パスワード（メールリンク）」を有効にし、承認済みドメインに GitHub Pages のドメイン（<code class="inline">〇〇.github.io</code>）を追加します。</div>
-              <div><strong>3. Firestore の <code class="inline">allowedMembers</code> に自分のメールを登録</strong></div>
-              <div>ドキュメントIDを <strong>自分のメールアドレス（小文字）</strong> にして、<code class="inline">name: "山縣 数弘"</code>、<code class="inline">active: true</code> を作成します。</div>
-            </div>
+            <h2 class="section-heading">🔧 Firebase 接続設定が必要です</h2>
+            <p class="muted" style="margin:0;">HTML内の <code class="inline">FIREBASE_CONFIG</code> を設定してください。</p>
           </div>
         </main>
       `;
@@ -1188,7 +1546,7 @@
           <div class="brand">
             <div class="brand-badge">本気モード</div>
             <div>
-              <div class="brand-title">絆トーク PWA（Ver20）</div>
+              <div class="brand-title">絆トーク PWA（Ver21）</div>
               <div class="brand-sub">招待制・クラウドリアルタイム同期</div>
             </div>
           </div>
@@ -1406,6 +1764,12 @@
             </div>
             <div class="room-preview">${highlightText(preview, state.listSearchQuery)}</div>
           </div>
+          ${room.type === "group" ? `
+            <div class="row-gap" style="flex-shrink:0;">
+              <button class="small" title="グループ名変更" data-action="open-edit-group" data-room-id="${escapeHtml(room.id)}">✏️</button>
+              <button class="small danger" title="グループ削除" data-action="confirm-delete-group" data-room-id="${escapeHtml(room.id)}">🗑️</button>
+            </div>
+          ` : ""}
         </div>
       `;
     }
@@ -1431,7 +1795,12 @@
               <button class="small" data-action="change-single-category" data-room-id="${escapeHtml(room.id)}">
                 カテゴリ変更
               </button>
-            ` : ""}
+            ` : `
+              <div class="row-gap">
+                <button class="small" data-action="open-edit-group" data-room-id="${escapeHtml(room.id)}">✏️ 名前変更</button>
+                <button class="small danger" data-action="confirm-delete-group" data-room-id="${escapeHtml(room.id)}">🗑️ 削除</button>
+              </div>
+            `}
           </div>
 
           <div class="sub-nav">
@@ -1476,7 +1845,7 @@
         <div class="stack">
           <div class="card-soft stack">
             <div class="section-top">
-              <strong style="font-size:13px;">メッセージ・スタンプ作成（まとめて確認送信）</strong>
+              <strong style="font-size:13px;">メッセージ・スタンプ・写真作成（まとめて確認送信）</strong>
               <button class="small ${state.stampPickerOpen ? "accent" : ""}" data-action="toggle-stamp-picker">
                 😊 スタンプ${state.stampPickerOpen ? "を閉じる" : `を選ぶ（${state.stamps.length}個）`}
               </button>
@@ -1490,7 +1859,7 @@
                   </span>
                   <div>
                     <div style="font-size:13px; font-weight:700;">スタンプ添付中：${escapeHtml(selectedStamp.caption)}</div>
-                    <div class="muted" style="font-size:11px;">このまま下の欄に本文を入れて確認画面へ進めます</div>
+                    <div class="muted" style="font-size:11px;">このまま下の欄に本文や写真を入れて確認画面へ進めます</div>
                   </div>
                 </div>
                 <button class="small" data-action="clear-selected-stamp">外す</button>
@@ -1521,13 +1890,29 @@
 
             <textarea id="talk-text-input" rows="2" placeholder="${selectedStamp ? "スタンプに添える本文を入力（空欄ならスタンプのみ送信）..." : "メッセージを入力（上の「😊 スタンプを選ぶ」でスタンプも一緒に添付できます）..."}">${escapeHtml(state.draftMessageText)}</textarea>
 
-            <div class="row-gap">
-              <input id="talk-photo-input" type="text" value="${escapeHtml(state.draftPhotoTitle)}" placeholder="写真タイトル（任意・例：集合場所の様子.jpg）" style="flex:1 1 180px;" />
-              <button class="small" data-action="add-photo-to-album" data-room-id="${escapeHtml(room.id)}">アルバムにも保存</button>
-            </div>
+            <input id="talk-photo-file" type="file" accept="image/*" style="display:none;" />
+
+            ${state.draftPhotoDataUrl ? `
+              <div class="photo-draft-preview">
+                <div class="row-gap" style="min-width:0; flex:1;">
+                  <img src="${state.draftPhotoDataUrl}" alt="選択中の写真" />
+                  <div style="min-width:0; flex:1;">
+                    <div style="font-size:12px; font-weight:700;">📷 写真添付中</div>
+                    <input id="talk-photo-input" type="text" value="${escapeHtml(state.draftPhotoTitle)}" placeholder="写真のタイトル（任意）" style="margin-top:4px; padding:6px 8px; font-size:12px;" />
+                  </div>
+                </div>
+                <button class="small danger" data-action="clear-draft-photo">外す</button>
+              </div>
+            ` : `
+              <div class="row-gap">
+                <button type="button" class="small accent" data-action="pick-talk-photo">📷 写真を選ぶ</button>
+                <input id="talk-photo-input" type="text" value="${escapeHtml(state.draftPhotoTitle)}" placeholder="写真メモ・タイトル（任意）" style="flex:1 1 160px;" />
+                <button class="small" data-action="add-photo-to-album" data-room-id="${escapeHtml(room.id)}">アルバムにも保存</button>
+              </div>
+            `}
 
             <button class="primary" data-action="prepare-send-message" data-room-id="${escapeHtml(room.id)}">
-              ${selectedStamp ? "スタンプと本文の送信内容を確認する" : "送信内容を確認する"}
+              ${selectedStamp || state.draftPhotoDataUrl ? "添付内容と本文の送信を確認する" : "送信内容を確認する"}
             </button>
           </div>
 
@@ -1560,7 +1945,12 @@
                   ${m.text ? `
                     <div class="${m.stamp ? "msg-body-with-stamp" : ""}">${highlightText(m.text, state.talkSearchQuery)}</div>
                   ` : ""}
-                  ${m.photo ? `<div class="msg-photo">📷 写真添付：${highlightText(m.photo, state.talkSearchQuery)}</div>` : ""}
+                  ${m.photo || m.photoDataUrl ? `
+                    <div class="msg-photo">
+                      <div>📷 ${highlightText(m.photo || "写真", state.talkSearchQuery)}</div>
+                      ${m.photoDataUrl ? `<img class="msg-photo-img" src="${m.photoDataUrl}" alt="${escapeHtml(m.photo || "添付写真")}" />` : ""}
+                    </div>
+                  ` : ""}
                 </div>
               `;
             }).join("") : `
@@ -1585,7 +1975,9 @@
             <div class="album-grid">
               ${albums.map((a) => `
                 <div class="album-tile">
-                  <div class="album-thumb">${escapeHtml(a.emoji || "🖼️")}</div>
+                  <div class="album-thumb">
+                    ${a.photoDataUrl ? `<img src="${a.photoDataUrl}" alt="${escapeHtml(a.title)}" />` : escapeHtml(a.emoji || "🖼️")}
+                  </div>
                   <div style="font-weight:700; font-size:13px;">${escapeHtml(a.title)}</div>
                   <div class="muted" style="font-size:12px;">${escapeHtml(a.caption)}</div>
                   <div class="muted" style="font-size:11px;">${escapeHtml(a.date)}</div>
@@ -1680,6 +2072,7 @@
 
     function renderModal(modal) {
       if (modal.type === "invite-members") {
+        const meEmail = myEmailLower();
         return `
           <div class="modal-backdrop" data-modal-backdrop="true">
             <div class="modal-panel" onclick="event.stopPropagation()">
@@ -1688,24 +2081,98 @@
                 <button class="small" data-action="close-modal">閉じる</button>
               </div>
               <p class="muted" style="margin:0;">
-                ここに登録されたメールアドレスの仲間が、この絆トークに入室できるようになります（登録したメンバーも新しい仲間を招待できます）。
+                ここに登録されたメールアドレスの仲間が、この絆トークに入室できるようになります。不要になったメンバーは右側の「削除」から除外できます。
               </p>
               <div class="card-soft stack">
                 <input id="invite-member-name" type="text" placeholder="表示名（例：佐藤 健一）" />
                 <input id="invite-member-email" type="email" placeholder="メールアドレス（例：sato@gmail.com）" />
                 <button class="primary" data-action="add-allowed-member">許可リストに追加して招待する</button>
               </div>
-              <div class="stack" style="max-height:220px; overflow-y:auto;">
+              <div class="stack" style="max-height:240px; overflow-y:auto;">
                 <div style="font-weight:700; font-size:13px;">現在の許可メンバー（${state.allowedMembersList.length}人）</div>
-                ${state.allowedMembersList.map((m) => `
-                  <div class="card-soft section-top">
-                    <div>
-                      <div style="font-weight:700; font-size:13px;">${escapeHtml(m.name || "名前未設定")}</div>
-                      <div class="muted" style="font-size:11px;">${escapeHtml(m.email)}</div>
+                ${state.allowedMembersList.map((m) => {
+                  const isSelf = m.email === meEmail;
+                  return `
+                    <div class="card-soft section-top">
+                      <div style="min-width:0; flex:1;">
+                        <div style="font-weight:700; font-size:13px;">
+                          ${escapeHtml(m.name || "名前未設定")}
+                          ${isSelf ? `<span class="tag">自分</span>` : ""}
+                        </div>
+                        <div class="muted" style="font-size:11px; word-break:break-all;">${escapeHtml(m.email)}</div>
+                      </div>
+                      <div class="row-gap">
+                        <span class="tag">${m.active === false ? "停止中" : "許可済み"}</span>
+                        ${!isSelf ? `
+                          <button class="small danger" data-action="confirm-delete-allowed-member" data-member-email="${escapeHtml(m.email)}">
+                            削除
+                          </button>
+                        ` : ""}
+                      </div>
                     </div>
-                    <span class="tag">${m.active === false ? "停止中" : "許可済み"}</span>
-                  </div>
-                `).join("")}
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (modal.type === "delete-allowed-member-confirm") {
+        const target = state.allowedMembersList.find((m) => m.email === modal.email) || { email: modal.email, name: modal.email };
+        return `
+          <div class="modal-backdrop" data-modal-backdrop="true">
+            <div class="modal-panel" onclick="event.stopPropagation()">
+              <h3 class="section-heading">🗑️ 許可メンバーを削除しますか？</h3>
+              <p class="muted" style="margin:0;">
+                <strong>${escapeHtml(target.name || target.email)}</strong>（${escapeHtml(target.email)}）を許可リストから削除します。削除後はこのメールアドレスでは入室できなくなります。
+              </p>
+              <div class="row-gap">
+                <button class="danger" style="flex:1;" data-action="execute-delete-allowed-member" data-member-email="${escapeHtml(target.email)}">
+                  許可リストから削除する
+                </button>
+                <button data-action="open-invite-modal">戻る</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (modal.type === "edit-group") {
+        const room = state.rooms.find((r) => r.id === modal.roomId);
+        if (!room) return "";
+        return `
+          <div class="modal-backdrop" data-modal-backdrop="true">
+            <div class="modal-panel" onclick="event.stopPropagation()">
+              <h3 class="section-heading">✏️ グループ情報の変更</h3>
+              <label style="font-size:13px; font-weight:700;">アイコン絵文字</label>
+              <input id="edit-group-emoji" type="text" value="${escapeHtml(room.emoji || "👥")}" style="width:72px; text-align:center;" />
+              <label style="font-size:13px; font-weight:700;">新しいグループ名</label>
+              <input id="edit-group-title" type="text" value="${escapeHtml(room.title)}" placeholder="グループ名を入力" />
+              <div class="row-gap">
+                <button class="primary" style="flex:1;" data-action="save-edit-group" data-room-id="${escapeHtml(room.id)}">保存する</button>
+                <button data-action="close-modal">キャンセル</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (modal.type === "delete-group-confirm") {
+        const room = state.rooms.find((r) => r.id === modal.roomId);
+        if (!room) return "";
+        return `
+          <div class="modal-backdrop" data-modal-backdrop="true">
+            <div class="modal-panel" onclick="event.stopPropagation()">
+              <h3 class="section-heading">🗑️ グループ「${escapeHtml(room.title)}」を削除しますか？</h3>
+              <p class="muted" style="margin:0;">
+                このグループとグループ内のメッセージ・アルバム・日程調整が削除されます。この操作は元に戻せません。
+              </p>
+              <div class="row-gap">
+                <button class="danger" style="flex:1;" data-action="execute-delete-group" data-room-id="${escapeHtml(room.id)}">
+                  グループを削除する
+                </button>
+                <button data-action="close-modal">キャンセル</button>
               </div>
             </div>
           </div>
@@ -1735,8 +2202,11 @@
                     <div style="background:#fff; padding:10px; border-radius:9px; border:1px solid var(--border); white-space:pre-wrap;">${escapeHtml(modal.text)}</div>
                   </div>
                 ` : ""}
-                ${modal.photo ? `
-                  <div class="muted">📷 添付写真：${escapeHtml(modal.photo)}</div>
+                ${modal.photo || modal.photoDataUrl ? `
+                  <div>
+                    <div class="muted" style="font-size:11px; margin-bottom:4px;">📷 添付写真：${escapeHtml(modal.photo || "画像ファイル")}</div>
+                    ${modal.photoDataUrl ? `<img src="${modal.photoDataUrl}" alt="送信写真プレビュー" style="max-width:100%; max-height:180px; border-radius:8px; border:1px solid var(--border);" />` : ""}
+                  </div>
                 ` : ""}
               </div>
               <div class="row-gap">
@@ -2053,8 +2523,14 @@
           <div class="modal-backdrop" data-modal-backdrop="true">
             <div class="modal-panel" onclick="event.stopPropagation()">
               <h3 class="section-heading">🖼️ アルバムに写真を追加</h3>
-              <input id="album-title-input" type="text" placeholder="写真のタイトル（例：朝の観察記録）" />
-              <input id="album-caption-input" type="text" placeholder="ひとことメモ" />
+              <input id="album-photo-file" type="file" accept="image/*" style="display:none;" />
+              <div class="row-gap">
+                <button type="button" class="small accent" data-action="pick-album-photo">📷 画像ファイルを選ぶ</button>
+                ${modal.photoDataUrl ? `<span style="font-size:12px; color:#0f766e; font-weight:700;">✓ 画像選択済み</span>` : `<span class="muted" style="font-size:12px;">任意（テキストのみ登録も可）</span>`}
+              </div>
+              ${modal.photoDataUrl ? `<img src="${modal.photoDataUrl}" alt="プレビュー" style="max-height:150px; object-fit:contain; border-radius:8px; border:1px solid var(--border);" />` : ""}
+              <input id="album-title-input" type="text" value="${escapeHtml(modal.draftTitle || "")}" placeholder="写真のタイトル（例：朝の観察記録）" />
+              <input id="album-caption-input" type="text" value="${escapeHtml(modal.draftCaption || "")}" placeholder="ひとことメモ" />
               <div class="row-gap">
                 <button class="primary" style="flex:1;" data-action="save-album" data-room-id="${escapeHtml(modal.roomId)}">追加する</button>
                 <button data-action="close-modal">キャンセル</button>
@@ -2100,14 +2576,20 @@
 
       if (modal.type === "ip-call") {
         const room = state.rooms.find((r) => r.id === modal.roomId);
+        const displayTitle = modal.peerName || (room ? room.title : "通話相手");
         return `
-          <div class="modal-backdrop" data-modal-backdrop="true">
+          <div class="modal-backdrop">
             <div class="modal-panel" onclick="event.stopPropagation()">
               <div class="call-box">
-                <div style="font-size:42px;">${escapeHtml(room.emoji || "📞")}</div>
-                <div style="font-size:18px; font-weight:700;">${escapeHtml(room.title)}</div>
-                <div style="font-size:13px; opacity:0.85;">1対1 音声通話（接続準備画面）</div>
-                <button class="danger" data-action="close-modal">📞 通話を終了する</button>
+                <div style="font-size:42px;">${escapeHtml((room && room.emoji) || "📞")}</div>
+                <div style="font-size:18px; font-weight:700;">${escapeHtml(displayTitle)}</div>
+                <div style="font-size:13px; opacity:0.9;">${escapeHtml(state.callStatus || "音声通話中")}</div>
+                <div class="row-gap" style="justify-content:center; margin-top:6px;">
+                  <button type="button" data-action="toggle-call-mute">
+                    ${state.callMuted ? "🔇 ミュート解除" : "🎙️ マイクをミュート"}
+                  </button>
+                  <button type="button" class="danger" data-action="end-call">📞 通話を終了する</button>
+                </div>
               </div>
             </div>
           </div>
@@ -2149,7 +2631,7 @@
               state.emailLinkSentTo = email;
               render();
             } catch (err) {
-              state.authError = "メールリンク送信に失敗しました（Authenticationでメールリンクが有効か確認してください）：" + (err.message || err);
+              state.authError = "メールリンク送信に失敗しました：" + (err.message || err);
               render();
             }
           }
@@ -2161,6 +2643,7 @@
       const backdrop = document.querySelector("[data-modal-backdrop]");
       if (backdrop) {
         backdrop.addEventListener("click", () => {
+          if (state.modal && state.modal.type === "ip-call") return;
           state.modal = null;
           render();
         });
@@ -2203,6 +2686,43 @@
         });
       }
 
+      const talkPhotoFile = document.getElementById("talk-photo-file");
+      if (talkPhotoFile) {
+        talkPhotoFile.addEventListener("change", async () => {
+          const file = talkPhotoFile.files && talkPhotoFile.files[0];
+          if (!file) return;
+          try {
+            showToast("写真を読み込んでいます...");
+            const dataUrl = await compressImageFile(file);
+            state.draftPhotoDataUrl = dataUrl;
+            if (!state.draftPhotoTitle) {
+              state.draftPhotoTitle = file.name.replace(/\.[^/.]+$/, "");
+            }
+            render();
+          } catch (err) {
+            showToast("画像の読み込みに失敗しました：" + err.message);
+          }
+        });
+      }
+
+      const albumPhotoFile = document.getElementById("album-photo-file");
+      if (albumPhotoFile) {
+        albumPhotoFile.addEventListener("change", async () => {
+          const file = albumPhotoFile.files && albumPhotoFile.files[0];
+          if (!file || !state.modal || state.modal.type !== "add-album") return;
+          try {
+            const titleEl = document.getElementById("album-title-input");
+            const capEl = document.getElementById("album-caption-input");
+            state.modal.draftTitle = (titleEl ? titleEl.value : "") || file.name.replace(/\.[^/.]+$/, "");
+            state.modal.draftCaption = capEl ? capEl.value : "";
+            state.modal.photoDataUrl = await compressImageFile(file);
+            render();
+          } catch (err) {
+            showToast("画像の読み込みに失敗しました：" + err.message);
+          }
+        });
+      }
+
       const talkSearchInput = document.getElementById("talk-search-input");
       if (talkSearchInput) {
         talkSearchInput.addEventListener("input", () => {
@@ -2236,6 +2756,7 @@
           state.selectedStampId = null;
           state.draftMessageText = "";
           state.draftPhotoTitle = "";
+          state.draftPhotoDataUrl = "";
           subscribeRoomMessages(rid);
           render();
         });
@@ -2348,7 +2869,10 @@
       });
 
       document.querySelectorAll("[data-action]").forEach((btn) => {
-        btn.addEventListener("click", () => handleAction(btn, activeRoom));
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          handleAction(btn, activeRoom);
+        });
       });
     }
 
@@ -2358,6 +2882,7 @@
       const meEmail = myEmailLower();
 
       if (action === "logout-app") {
+        await teardownCall(true);
         cleanupListeners();
         state.activeRoomId = null;
         await signOut(auth);
@@ -2379,6 +2904,7 @@
         state.selectedStampId = null;
         state.draftMessageText = "";
         state.draftPhotoTitle = "";
+        state.draftPhotoDataUrl = "";
         render();
         return;
       }
@@ -2413,6 +2939,25 @@
         return;
       }
 
+      if (action === "pick-talk-photo") {
+        const fileEl = document.getElementById("talk-photo-file");
+        if (fileEl) fileEl.click();
+        return;
+      }
+
+      if (action === "clear-draft-photo") {
+        state.draftPhotoDataUrl = "";
+        state.draftPhotoTitle = "";
+        render();
+        return;
+      }
+
+      if (action === "pick-album-photo") {
+        const fileEl = document.getElementById("album-photo-file");
+        if (fileEl) fileEl.click();
+        return;
+      }
+
       if (action === "open-invite-modal") {
         state.modal = { type: "invite-members" };
         render();
@@ -2440,6 +2985,85 @@
           showToast(`${name}（${email}）を許可リストに登録しました。`);
         } catch (err) {
           showToast("登録エラー：" + err.message);
+        }
+        return;
+      }
+
+      if (action === "confirm-delete-allowed-member") {
+        const email = btn.getAttribute("data-member-email");
+        if (!email || email === meEmail) {
+          showToast("自分自身は削除できません。");
+          return;
+        }
+        state.modal = { type: "delete-allowed-member-confirm", email };
+        render();
+        return;
+      }
+
+      if (action === "execute-delete-allowed-member") {
+        const email = btn.getAttribute("data-member-email");
+        if (!email || email === meEmail) return;
+        try {
+          await deleteDoc(doc(db, "allowedMembers", email));
+          state.modal = { type: "invite-members" };
+          showToast(`${email} を許可リストから削除しました。`);
+          render();
+        } catch (err) {
+          showToast("削除エラー：" + err.message);
+        }
+        return;
+      }
+
+      if (action === "open-edit-group") {
+        state.modal = { type: "edit-group", roomId: btn.getAttribute("data-room-id") };
+        render();
+        return;
+      }
+
+      if (action === "save-edit-group") {
+        const roomId = btn.getAttribute("data-room-id");
+        const emojiEl = document.getElementById("edit-group-emoji");
+        const titleEl = document.getElementById("edit-group-title");
+        const emoji = ((emojiEl ? emojiEl.value : "") || "👥").trim();
+        const title = (titleEl ? titleEl.value : "").trim();
+        if (!title) {
+          showToast("グループ名を入力してください。");
+          return;
+        }
+        try {
+          await updateDoc(doc(db, "rooms", roomId), { title, emoji });
+          state.modal = null;
+          showToast(`グループ名を「${title}」に変更しました。`);
+        } catch (err) {
+          showToast("変更エラー：" + err.message);
+        }
+        return;
+      }
+
+      if (action === "confirm-delete-group") {
+        state.modal = { type: "delete-group-confirm", roomId: btn.getAttribute("data-room-id") };
+        render();
+        return;
+      }
+
+      if (action === "execute-delete-group") {
+        const roomId = btn.getAttribute("data-room-id");
+        try {
+          const msgsSnap = await getDocs(collection(db, "rooms", roomId, "messages"));
+          for (const d of msgsSnap.docs) {
+            await deleteDoc(doc(db, "rooms", roomId, "messages", d.id));
+          }
+          await deleteDoc(doc(db, "rooms", roomId));
+          if (state.activeRoomId === roomId) {
+            if (unsubActiveMessages) { unsubActiveMessages(); unsubActiveMessages = null; }
+            state.activeRoomId = null;
+            state.activeRoomMessages = [];
+          }
+          state.modal = null;
+          showToast("グループを削除しました。");
+          render();
+        } catch (err) {
+          showToast("削除エラー：" + err.message);
         }
         return;
       }
@@ -2490,12 +3114,13 @@
         const photoEl = document.getElementById("talk-photo-input");
         const text = (textEl ? textEl.value : state.draftMessageText || "").trim();
         const photo = (photoEl ? photoEl.value : state.draftPhotoTitle || "").trim();
+        const photoDataUrl = state.draftPhotoDataUrl || "";
         const st = state.selectedStampId
           ? state.stamps.find((s) => s.id === state.selectedStampId)
           : null;
 
-        if (!st && !text && !photo) {
-          showToast("スタンプ・メッセージ・写真タイトルのいずれかを入力してください。");
+        if (!st && !text && !photo && !photoDataUrl) {
+          showToast("スタンプ・メッセージ・写真のいずれかを入力してください。");
           return;
         }
 
@@ -2504,8 +3129,9 @@
         state.modal = {
           type: "send-message-confirm",
           roomId,
-          text: text || (!st && photo ? "写真を送りました。" : ""),
-          photo,
+          text: text || (!st && (photo || photoDataUrl) ? "写真を送りました。" : ""),
+          photo: photo || (photoDataUrl ? "写真" : ""),
+          photoDataUrl: photoDataUrl || null,
           stamp: st ? { emoji: st.emoji, caption: st.caption, bgColor: st.bgColor } : null
         };
         render();
@@ -2514,13 +3140,13 @@
 
       if (action === "execute-send-message") {
         if (!state.modal || state.modal.type !== "send-message-confirm") return;
-        const { roomId, text, photo, stamp } = state.modal;
+        const { roomId, text, photo, photoDataUrl, stamp } = state.modal;
         const nowTs = Date.now();
         const nowStr = formatNowTime();
         const previewParts = [];
         if (stamp) previewParts.push(`[${stamp.emoji} ${stamp.caption}]`);
         if (text) previewParts.push(text);
-        if (!previewParts.length && photo) previewParts.push(`📷 ${photo}`);
+        if (!previewParts.length && (photo || photoDataUrl)) previewParts.push(`📷 ${photo || "写真"}`);
 
         try {
           await addDoc(collection(db, "rooms", roomId, "messages"), {
@@ -2530,6 +3156,7 @@
             createdAt: nowTs,
             text: text || "",
             photo: photo || null,
+            photoDataUrl: photoDataUrl || null,
             stamp: stamp || null
           });
 
@@ -2544,7 +3171,8 @@
           state.stampPickerOpen = false;
           state.draftMessageText = "";
           state.draftPhotoTitle = "";
-          showToast(stamp && text ? "スタンプと本文をまとめて送信しました。" : stamp ? "スタンプを送信しました。" : "メッセージを送信しました。");
+          state.draftPhotoDataUrl = "";
+          showToast("送信しました。");
         } catch (err) {
           showToast("送信エラー：" + err.message);
         }
@@ -2783,6 +3411,7 @@
             createdAt: nowTs,
             text: `${title} とのやり取りを開始しました。`,
             photo: null,
+            photoDataUrl: null,
             stamp: null
           });
           state.modal = null;
@@ -2800,7 +3429,14 @@
         const room = state.rooms.find((r) => r.id === roomId);
         if (room) {
           const updatedAlbums = [
-            { id: "alb-" + Date.now(), title, emoji: "📷", caption: `${meName} が追加`, date: formatNowTime() },
+            {
+              id: "alb-" + Date.now(),
+              title,
+              emoji: "📷",
+              photoDataUrl: state.draftPhotoDataUrl || null,
+              caption: `${meName} が追加`,
+              date: formatNowTime()
+            },
             ...(room.albums || [])
           ];
           await updateDoc(doc(db, "rooms", roomId), { albums: updatedAlbums });
@@ -2810,7 +3446,7 @@
       }
 
       if (action === "open-add-album") {
-        state.modal = { type: "add-album", roomId: btn.getAttribute("data-room-id") };
+        state.modal = { type: "add-album", roomId: btn.getAttribute("data-room-id"), photoDataUrl: "" };
         render();
         return;
       }
@@ -2828,7 +3464,14 @@
         const room = state.rooms.find((r) => r.id === roomId);
         if (room) {
           const updatedAlbums = [
-            { id: "alb-" + Date.now(), title, emoji: "🖼️", caption, date: formatNowTime() },
+            {
+              id: "alb-" + Date.now(),
+              title,
+              emoji: "🖼️",
+              photoDataUrl: (state.modal && state.modal.photoDataUrl) || null,
+              caption,
+              date: formatNowTime()
+            },
             ...(room.albums || [])
           ];
           await updateDoc(doc(db, "rooms", roomId), { albums: updatedAlbums });
@@ -2980,6 +3623,7 @@
               createdAt: nowTs,
               text,
               photo: null,
+              photoDataUrl: null,
               stamp: null
             });
             await updateDoc(doc(db, "rooms", rid), {
@@ -2997,8 +3641,41 @@
       }
 
       if (action === "open-call" && activeRoom) {
-        state.modal = { type: "ip-call", roomId: activeRoom.id };
+        await startOutgoingCall(activeRoom);
+        return;
+      }
+
+      if (action === "answer-incoming-call" && state.incomingCall) {
+        await answerIncomingCall(state.incomingCall);
+        return;
+      }
+
+      if (action === "decline-incoming-call" && state.incomingCall) {
+        try {
+          await updateDoc(doc(db, "calls", state.incomingCall.id), {
+            status: "ended",
+            endedAt: Date.now()
+          });
+        } catch (_) {}
+        state.incomingCall = null;
         render();
+        return;
+      }
+
+      if (action === "toggle-call-mute") {
+        if (localStream) {
+          state.callMuted = !state.callMuted;
+          localStream.getAudioTracks().forEach((t) => {
+            t.enabled = !state.callMuted;
+          });
+          render();
+        }
+        return;
+      }
+
+      if (action === "end-call") {
+        await teardownCall(true);
+        showToast("通話を終了しました。");
       }
     }
 
