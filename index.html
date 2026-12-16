@@ -1110,6 +1110,80 @@
       return items;
     }
 
+    async function ensureUncategorizedDirectRoom(memberName, memberEmail) {
+      const cleanName = (memberName || "").trim() || (memberEmail || "").split("@")[0];
+      const cleanEmail = (memberEmail || "").trim().toLowerCase();
+      const existing = state.rooms.find(
+        (r) =>
+          r.type === "direct" &&
+          ((cleanEmail && r.peerEmail === cleanEmail) || r.title === cleanName)
+      );
+      if (existing) {
+        return existing.id;
+      }
+      const nowTs = Date.now();
+      const nowStr = formatNowTime();
+      const meName = myDisplayName();
+      const meEmail = myEmailLower();
+      const ref = await addDoc(collection(db, "rooms"), {
+        type: "direct",
+        title: cleanName,
+        peerEmail: cleanEmail || null,
+        emoji: "🙂",
+        categoryId: null,
+        members: [meName, cleanName],
+        lastTime: nowStr,
+        lastPreview: `${meName}: 招待リストに追加しました（未分類）。`,
+        updatedAt: nowTs,
+        albums: [],
+        polls: [],
+        schedules: []
+      });
+      await addDoc(collection(db, "rooms", ref.id, "messages"), {
+        sender: meName,
+        senderEmail: meEmail,
+        time: nowStr,
+        createdAt: nowTs,
+        text: `${cleanName} さんを招待リストに登録しました（カテゴリ：未分類）。`,
+        photo: null,
+        photoDataUrl: null,
+        stamp: null
+      });
+      return ref.id;
+    }
+
+    function buildInviteMailtoUrl(invitedList) {
+      const appUrl = window.location.origin + window.location.pathname;
+      const bccEmails = invitedList.map((p) => p.email).filter(Boolean).join(",");
+      const toEmail = invitedList.length === 1 ? invitedList[0].email : "";
+      const meName = myDisplayName();
+      const subject = "【絆トーク】招待リンクのご案内";
+      const bodyLines = [
+        invitedList.length === 1 ? `${invitedList[0].name} さん` : "皆さま",
+        "",
+        `${meName} から、招待制連絡アプリ「絆トーク」への招待が届いています。`,
+        "下のリンクを開き、ご自身のGoogleアカウント（または招待されたメールアドレス）で入室してください。",
+        "",
+        "▼ 絆トーク 入室リンク",
+        appUrl,
+        "",
+        "※ 許可リストに登録済みですので、リンクを開くだけですぐにご利用いただけます。"
+      ];
+      const params = new URLSearchParams();
+      if (bccEmails && invitedList.length > 1) {
+        params.set("bcc", bccEmails);
+      }
+      params.set("subject", subject);
+      params.set("body", bodyLines.join("\n"));
+      return `mailto:${encodeURIComponent(toEmail)}?${params.toString()}`;
+    }
+
+    function openInviteEmailComposer(invitedList) {
+      if (!invitedList || !invitedList.length) return;
+      const mailtoUrl = buildInviteMailtoUrl(invitedList);
+      window.location.href = mailtoUrl;
+    }
+
     async function loadGoogleContactsIntoInviteModal() {
       if (!state.modal || state.modal.type !== "invite-members") return;
       state.modal.contactsLoading = true;
@@ -2274,9 +2348,7 @@
     function renderModal(modal) {
       if (modal.type === "invite-members") {
         const meEmail = myEmailLower();
-        const existingSet = new Set(state.allowedMembersList.map((m) => (m.email || "").toLowerCase()));
-        const contactsList = Array.isArray(modal.contactsList) ? modal.contactsList : [];
-        const selectedSet = new Set(modal.selectedContactEmails || []);
+        const lastInvited = Array.isArray(modal.lastInvitedBatch) ? modal.lastInvitedBatch : [];
 
         return `
           <div class="modal-backdrop" data-modal-backdrop="true">
@@ -2286,81 +2358,53 @@
                 <button class="small" data-action="close-modal">閉じる</button>
               </div>
               <p class="muted" style="margin:0;">
-                Google連絡先（People API）から読み込んで複数選択するか、手入力で許可リストへ追加できます。
+                名前で連絡先を検索して追加すると、<strong>許可リスト登録＋「未分類」への1対1トーク作成＋招待メール作成</strong>まで一括で行えます。
               </p>
 
-              <div class="card-soft stack">
-                <div class="section-top">
-                  <strong style="font-size:0.85rem;">📇 Google連絡先から読み込んで選択</strong>
-                  <button type="button" class="small accent" data-action="load-google-contacts" ${modal.contactsLoading ? "disabled" : ""}>
-                    ${modal.contactsLoading ? "読み込み中..." : (modal.contactsLoaded ? "🔄 再読み込み" : "📥 Google連絡先を読み込む")}
+              ${modal.contactsError ? `
+                <div class="error-banner">${escapeHtml(modal.contactsError)}</div>
+              ` : ""}
+
+              ${lastInvited.length ? `
+                <div class="card-soft stack" style="border:2px solid var(--accent); background:var(--accent-soft);">
+                  <div style="font-weight:700; font-size:0.85rem; color:#115e59;">
+                    ✅ ${lastInvited.length}人を許可リスト＆「📁 未分類」に登録しました！
+                  </div>
+                  <div class="muted" style="font-size:0.75rem; color:#115e59;">
+                    メールアプリが開かない場合や、もう一度招待メールを開きたい場合は下のボタンを押してください。
+                  </div>
+                  <button type="button" class="accent" data-action="resend-last-invite-mail">
+                    ✉️ 招待リンク付きメールをもう一度開く（${lastInvited.length}人宛て）
                   </button>
                 </div>
-                <div class="muted" style="font-size:0.72rem;">
-                  ※ 初回はGoogle連絡先の読み取り許可（<code class="inline">contacts.readonly</code>）画面が開きます。Cloud側で People API 有効化が必要です。
-                </div>
-
-                ${modal.contactsError ? `
-                  <div class="error-banner">${escapeHtml(modal.contactsError)}</div>
-                ` : ""}
-
-                ${modal.contactsLoaded ? `
-                  <div class="section-top">
-                    <strong style="font-size:0.8rem;">選択中：${selectedSet.size}人（全${contactsList.length}件）</strong>
-                    <div class="row-gap">
-                      <button type="button" class="small" data-action="google-contacts-select-all">全選択</button>
-                      <button type="button" class="small" data-action="google-contacts-clear">解除</button>
-                    </div>
-                  </div>
-                  ${contactsList.length ? `
-                    <div class="stack" style="max-height:200px; overflow-y:auto;">
-                      ${contactsList.map((c) => {
-                        const already = existingSet.has(c.email);
-                        const checked = selectedSet.has(c.email);
-                        return `
-                          <label class="check-row">
-                            <input type="checkbox" ${checked ? "checked" : ""} data-google-contact-email="${escapeHtml(c.email)}" />
-                            <div style="min-width:0; flex:1;">
-                              <div style="font-weight:700; font-size:0.82rem;">
-                                ${escapeHtml(c.name)}
-                                ${already ? `<span class="tag">登録済み</span>` : ""}
-                              </div>
-                              <div class="muted" style="font-size:0.72rem; word-break:break-all;">${escapeHtml(c.email)}</div>
-                            </div>
-                          </label>
-                        `;
-                      }).join("")}
-                    </div>
-                    <button type="button" class="primary" data-action="add-selected-google-contacts" ${selectedSet.size === 0 ? "disabled" : ""}>
-                      選択した${selectedSet.size}人を許可リストに追加する
-                    </button>
-                  ` : `
-                    <div class="muted" style="font-size:0.78rem;">メールアドレス付きの連絡先が見つかりませんでした。</div>
-                  `}
-                ` : ""}
-              </div>
+              ` : ""}
 
               <div class="card-soft stack">
                 <div class="section-top">
-                  <div style="font-weight:700; font-size:0.82rem;">名前検索・手入力で複数人まとめて追加</div>
-                  ${state.cachedContacts.length ? `<span class="tag">連絡先 ${state.cachedContacts.length}件 連携済み</span>` : ""}
+                  <div style="font-weight:700; font-size:0.82rem;">🔍 名前検索・手入力でメンバーを追加</div>
+                  <div class="row-gap">
+                    ${state.cachedContacts.length
+                      ? `<span class="tag">連絡先 ${state.cachedContacts.length}件 連携中</span>`
+                      : `<button type="button" class="small accent" data-action="load-google-contacts" ${modal.contactsLoading ? "disabled" : ""}>${modal.contactsLoading ? "読込中..." : "📥 連絡先連携"}</button>`
+                    }
+                  </div>
                 </div>
                 <input
                   id="invite-member-name"
                   type="text"
                   value="${escapeHtml(modal.draftInviteName || "")}"
-                  placeholder="表示名を入力（例：佐藤）→ 連絡先から候補を表示"
+                  placeholder="表示名を入力（例：佐藤）→ 候補をタップして追加"
                 />
                 <div id="invite-contact-suggestions"></div>
                 <input
                   id="invite-member-email"
                   type="email"
                   value="${escapeHtml(modal.draftInviteEmail || "")}"
-                  placeholder="メールアドレス（候補をタップすると自動入力）"
+                  placeholder="メールアドレス（連絡先にない場合は手入力）"
                 />
                 <div class="row-gap">
                   <button type="button" class="accent" style="flex:1;" data-action="stage-invite-member">＋ 追加予定リストに入れる</button>
-                  <button type="button" class="small" data-action="add-allowed-member">1人だけすぐ登録</button>
+                  <button type="button" class="small primary" data-action="add-allowed-member">1人だけすぐ登録＆招待メール</button>
                 </div>
 
                 ${(modal.pendingInvites && modal.pendingInvites.length) ? `
@@ -2381,7 +2425,7 @@
                       `).join("")}
                     </div>
                     <button type="button" class="primary" data-action="commit-staged-invites">
-                      🚀 予定リストの${modal.pendingInvites.length}人をまとめて許可リストに登録する
+                      🚀 ${modal.pendingInvites.length}人を登録（未分類へ追加＋招待メール作成）
                     </button>
                   </div>
                 ` : ""}
@@ -2392,7 +2436,7 @@
                   </summary>
                   <div class="stack" style="margin-top:8px;">
                     <div class="muted" style="font-size:0.72rem;">
-                      1行に1人ずつ「表示名, メールアドレス」または「メールアドレスのみ」で貼り付けできます（Gmailの宛先コピー等にも対応）。
+                      1行に1人ずつ「表示名, メールアドレス」または「メールアドレスのみ」で貼り付けできます。
                     </div>
                     <textarea id="bulk-paste-invites" rows="3" placeholder="例：&#10;佐藤 健一, sato@gmail.com&#10;鈴木 花子 <suzuki@example.com>&#10;tanaka@gmail.com"></textarea>
                     <button type="button" class="small accent" data-action="parse-bulk-paste-invites">予定リストに読み込む</button>
@@ -2414,12 +2458,14 @@
                         <div class="muted" style="font-size:0.72rem; word-break:break-all;">${escapeHtml(m.email)}</div>
                       </div>
                       <div class="row-gap">
-                        <span class="tag">${m.active === false ? "停止中" : "許可済み"}</span>
                         ${!isSelf ? `
+                          <button class="small" data-action="send-single-invite-mail" data-member-email="${escapeHtml(m.email)}" data-member-name="${escapeHtml(m.name || "")}">
+                            ✉️ 招待メール
+                          </button>
                           <button class="small danger" data-action="confirm-delete-allowed-member" data-member-email="${escapeHtml(m.email)}">
                             削除
                           </button>
-                        ` : ""}
+                        ` : `<span class="tag">管理者</span>`}
                       </div>
                     </div>
                   `;
@@ -3534,7 +3580,7 @@
 
       if (action === "commit-staged-invites") {
         if (!state.modal || state.modal.type !== "invite-members") return;
-        const list = state.modal.pendingInvites || [];
+        const list = [...(state.modal.pendingInvites || [])];
         if (!list.length) {
           showToast("追加予定リストが空です。");
           return;
@@ -3548,14 +3594,31 @@
               invitedBy: meEmail,
               createdAt: nowTs
             });
+            await ensureUncategorizedDirectRoom(item.name, item.email);
           }
-          const count = list.length;
           state.modal.pendingInvites = [];
+          state.modal.lastInvitedBatch = list;
           render();
-          showToast(`${count}人をまとめて許可リストに登録しました！`);
+          showToast(`${list.length}人を許可リスト＆「未分類」に登録しました！招待メールを開きます。`);
+          openInviteEmailComposer(list);
         } catch (err) {
           showToast("一括登録エラー：" + err.message);
         }
+        return;
+      }
+
+      if (action === "resend-last-invite-mail") {
+        if (!state.modal || state.modal.type !== "invite-members") return;
+        const list = state.modal.lastInvitedBatch || [];
+        openInviteEmailComposer(list);
+        return;
+      }
+
+      if (action === "send-single-invite-mail") {
+        const email = (btn.getAttribute("data-member-email") || "").trim().toLowerCase();
+        const name = (btn.getAttribute("data-member-name") || "").trim() || email.split("@")[0];
+        if (!email) return;
+        openInviteEmailComposer([{ name, email }]);
         return;
       }
 
@@ -3619,15 +3682,20 @@
             invitedBy: meEmail,
             createdAt: Date.now()
           });
+          await ensureUncategorizedDirectRoom(name, email);
+          const invitedItem = [{ name, email }];
           if (nameEl) nameEl.value = "";
           if (emailEl) emailEl.value = "";
           if (state.modal && state.modal.type === "invite-members") {
             state.modal.draftInviteName = "";
             state.modal.draftInviteEmail = "";
+            state.modal.lastInvitedBatch = invitedItem;
           }
           const sugBox = document.getElementById("invite-contact-suggestions");
           if (sugBox) sugBox.innerHTML = "";
-          showToast(`${name}（${email}）を許可リストに登録しました。`);
+          render();
+          showToast(`${name} を許可リスト＆「未分類」に登録しました！招待メールを開きます。`);
+          openInviteEmailComposer(invitedItem);
         } catch (err) {
           showToast("登録エラー：" + err.message);
         }
