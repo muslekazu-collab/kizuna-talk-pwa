@@ -1131,6 +1131,7 @@
         peerEmail: cleanEmail || null,
         emoji: "🙂",
         categoryId: null,
+        createdByEmail: meEmail || null,
         members: [meName, cleanName],
         lastTime: nowStr,
         lastPreview: `${meName}: 招待リストに追加しました（未分類）。`,
@@ -1566,6 +1567,7 @@
           title: "連絡・雑談広場",
           emoji: "🌿",
           categoryId: null,
+          createdByEmail: myEmailLower() || null,
           members: [meName],
           lastTime: nowStr,
           lastPreview: `${meName}: 絆トークを開始しました！`,
@@ -1603,14 +1605,25 @@
       });
 
       unsubRooms = onSnapshot(collection(db, "rooms"), (snap) => {
-        state.rooms = snap.docs.map((d) => ({
-          id: d.id,
-          albums: [],
-          polls: [],
-          schedules: [],
-          members: [],
-          ...d.data()
-        }));
+        const currentEmail = myEmailLower();
+        const currentName = myDisplayName();
+        state.rooms = snap.docs
+          .map((d) => ({
+            id: d.id,
+            albums: [],
+            polls: [],
+            schedules: [],
+            members: [],
+            ...d.data()
+          }))
+          .filter((room) => {
+            if (!room.createdByEmail) return true;
+            if (currentEmail && room.createdByEmail === currentEmail) return true;
+            if (currentEmail && room.peerEmail && room.peerEmail === currentEmail) return true;
+            if (currentEmail && Array.isArray(room.participantEmails) && room.participantEmails.includes(currentEmail)) return true;
+            if (currentName && Array.isArray(room.members) && room.members.includes(currentName)) return true;
+            return false;
+          });
         if (state.activeRoomId && !state.rooms.some((r) => r.id === state.activeRoomId)) {
           state.activeRoomId = null;
           state.activeRoomMessages = [];
@@ -3994,6 +4007,11 @@
         if (!previewParts.length && (photo || photoDataUrl)) previewParts.push(`📷 ${photo || "写真"}`);
 
         try {
+          const targetRoomObj = state.rooms.find((r) => r.id === roomId);
+          const nextParticipants = Array.from(
+            new Set([...(targetRoomObj && Array.isArray(targetRoomObj.participantEmails) ? targetRoomObj.participantEmails : []), meEmail].filter(Boolean))
+          );
+
           await addDoc(collection(db, "rooms", roomId, "messages"), {
             sender: meName,
             senderEmail: meEmail,
@@ -4008,7 +4026,8 @@
           await updateDoc(doc(db, "rooms", roomId), {
             lastTime: nowStr,
             lastPreview: `${meName}: ${previewParts.join(" ")}`,
-            updatedAt: nowTs
+            updatedAt: nowTs,
+            participantEmails: nextParticipants
           });
 
           state.modal = null;
@@ -4257,6 +4276,7 @@
             title,
             emoji: type === "group" ? "👥" : "🙂",
             categoryId: type === "direct" ? categoryId : null,
+            createdByEmail: meEmail || null,
             members: membersList,
             lastTime: nowStr,
             lastPreview: `${meName}: ${startText}`,
@@ -4490,10 +4510,15 @@
               photoDataUrl: null,
               stamp: null
             });
+            const ccRoomObj = state.rooms.find((r) => r.id === rid);
+            const ccParticipants = Array.from(
+              new Set([...(ccRoomObj && Array.isArray(ccRoomObj.participantEmails) ? ccRoomObj.participantEmails : []), meEmail].filter(Boolean))
+            );
             await updateDoc(doc(db, "rooms", rid), {
               lastTime: nowStr,
               lastPreview: `${meName}: ${text}`,
-              updatedAt: nowTs
+              updatedAt: nowTs,
+              participantEmails: ccParticipants
             });
           }
           state.modal = null;
