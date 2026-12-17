@@ -48,7 +48,7 @@
     }
 
     .app-shell.wide-meeting {
-      max-width: 1120px;
+      max-width: 1180px;
       background: #0f172a;
       color: #f8fafc;
     }
@@ -754,7 +754,9 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
-    /* オンライン会議用スタイル */
+    /* ==========================================
+       オンライン会議用スタイル（ステージ＋下部横並び＋ズーム対応）
+       ========================================== */
     .meeting-stage {
       display: grid;
       grid-template-columns: 1fr;
@@ -770,6 +772,97 @@
       .meeting-stage.with-chat {
         grid-template-columns: 1fr;
       }
+    }
+
+    .meeting-layout-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .stage-zoom-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      color: #e2e8f0;
+    }
+
+    .stage-zoom-toolbar button {
+      background: #334155;
+      color: #fff;
+      border-color: #475569;
+    }
+
+    .stage-zoom-toolbar button:hover {
+      background: #475569;
+    }
+
+    .stage-zoom-toolbar input[type="range"] {
+      width: 110px;
+      accent-color: #14b8a6;
+      cursor: pointer;
+    }
+
+    .main-spotlight-wrapper {
+      position: relative;
+      background: #020617;
+      border: 2px solid #0f766e;
+      border-radius: 16px;
+      overflow: auto;
+      min-height: 300px;
+      max-height: 62vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .main-spotlight-canvas {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+      transition: transform 0.14s ease-out;
+    }
+
+    .main-spotlight-canvas video {
+      max-width: 100%;
+      max-height: 58vh;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      background: #020617;
+      display: block;
+    }
+
+    .main-spotlight-canvas video.mirror {
+      transform: scaleX(-1);
+    }
+
+    /* 下部横並びエリア（メイン表示中／通常グリッド） */
+    .bottom-strip-grid {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .bottom-strip-grid .video-tile {
+      flex: 1 1 200px;
+      max-width: 300px;
+      min-width: 170px;
     }
 
     .video-grid {
@@ -789,6 +882,17 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .video-tile:hover {
+      border-color: #64748b;
+    }
+
+    .video-tile.pinned-tile {
+      border-color: #14b8a6;
+      box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.35);
     }
 
     .video-tile video {
@@ -796,6 +900,12 @@
       height: 100%;
       object-fit: cover;
       background: #0f172a;
+      display: block;
+    }
+
+    .video-tile video.hidden-video,
+    .main-spotlight-canvas video.hidden-video {
+      display: none !important;
     }
 
     .video-tile video.mirror {
@@ -806,15 +916,34 @@
       position: absolute;
       left: 10px;
       bottom: 10px;
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.82);
       color: #fff;
       padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       display: flex;
       align-items: center;
       gap: 6px;
+      z-index: 4;
+      max-width: calc(100% - 20px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .video-pin-chip {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.82);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      z-index: 4;
     }
 
     .video-cam-off-overlay {
@@ -828,6 +957,9 @@
       gap: 8px;
       color: #cbd5e1;
       font-weight: 700;
+      z-index: 2;
+      padding: 12px;
+      text-align: center;
     }
 
     .meeting-controls {
@@ -874,7 +1006,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      max-height: 72vh;
+      max-height: 76vh;
     }
 
     .bg-option-grid {
@@ -1008,6 +1140,10 @@
       ]
     };
 
+    const ZOOM_MIN = 50;
+    const ZOOM_MAX = 300;
+    const ZOOM_STEP = 25;
+
     const savedFontId = window.localStorage.getItem("kizuna_font_size") || "medium";
     const initialUrlParams = new URLSearchParams(window.location.search);
     const initialMeetingParam = initialUrlParams.get("meeting") || "";
@@ -1023,7 +1159,6 @@
       googleAccessToken: "",
       cachedContacts: [],
       fontSizeId: FONT_SCALES.some((f) => f.id === savedFontId) ? savedFontId : "medium",
-      // 画面モード: "talk"（既存の絆トーク） | "meeting-lobby"（会議一覧・作成） | "meeting-room"（会議中）
       appMode: initialMeetingParam ? "meeting-lobby" : "talk",
       pendingDeepLinkMeetingId: initialMeetingParam,
       activeTopTab: "all",
@@ -1063,7 +1198,9 @@
       meetingScreenSharing: false,
       meetingBgMode: "none",
       meetingBgLoading: false,
-      meetingRemotePeers: [] // [{ peerId, name, email, camOn, micOn, screenSharing }]
+      meetingRemotePeers: [], // [{ peerId, name, email, camOn, micOn, screenSharing }]
+      meetingPinnedPeerId: null, // 手動ピン留めされた peerId（"local" または remote peerId）
+      meetingStageZoom: 100 // メインステージ表示倍率（50〜300%）
     };
 
     let app = null;
@@ -1105,6 +1242,12 @@
     let unsubMeetingSignals = null;
     const meetingPeerConnections = new Map(); // remotePeerId -> RTCPeerConnection
     const meetingRemoteStreams = new Map();   // remotePeerId -> MediaStream
+
+    function clampZoomPercent(val) {
+      const n = Number(val);
+      if (Number.isNaN(n)) return 100;
+      return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(n)));
+    }
 
     function applyFontSize() {
       const conf = FONT_SCALES.find((f) => f.id === state.fontSizeId) || FONT_SCALES[1];
@@ -1555,7 +1698,6 @@
     }
 
     async function buildOutgoingVideoTrack() {
-      // 画面共有中なら画面共有トラックをそのまま使う
       if (state.meetingScreenSharing && screenStream) {
         const sTrack = screenStream.getVideoTracks()[0];
         if (sTrack) return sTrack;
@@ -1570,7 +1712,6 @@
         return rawTrack;
       }
 
-      // 背景変更モード（ぼかし / 仮想背景）
       try {
         state.meetingBgLoading = true;
         render();
@@ -1596,7 +1737,6 @@
         if (!bgMaskCanvas) bgMaskCanvas = document.createElement("canvas");
         bgMaskCanvas.width = w;
         bgMaskCanvas.height = h;
-        const maskCtx = bgMaskCanvas.getContext("2d");
 
         stopBackgroundProcessor();
 
@@ -1615,12 +1755,10 @@
           outCtx.clearRect(0, 0, w, h);
 
           if (latestSegmentationMask) {
-            // 1. 人物部分だけを切り抜いて描画
             outCtx.drawImage(latestSegmentationMask, 0, 0, w, h);
             outCtx.globalCompositeOperation = "source-in";
             outCtx.drawImage(bgSourceVideo, 0, 0, w, h);
 
-            // 2. 背後に選択した背景を描画
             outCtx.globalCompositeOperation = "destination-over";
             if (state.meetingBgMode === "blur-light" || state.meetingBgMode === "blur-strong") {
               outCtx.filter = state.meetingBgMode === "blur-strong" ? "blur(16px)" : "blur(7px)";
@@ -1637,6 +1775,7 @@
 
         const canvasStream = bgOutputCanvas.captureStream(20);
         processedVideoTrack = canvasStream.getVideoTracks()[0];
+        processedVideoTrack.enabled = state.meetingCamOn;
         state.meetingBgLoading = false;
         render();
         return processedVideoTrack;
@@ -1660,41 +1799,68 @@
           await sender.replaceTrack(nextTrack).catch(() => {});
         }
       }
-      attachLocalPreviewVideo();
+      attachMeetingVideos();
     }
 
-    function attachLocalPreviewVideo() {
-      const localVideoEl = document.getElementById("meeting-local-video");
-      if (!localVideoEl) return;
-
-      let displayTrack = null;
+    function getLocalDisplayTrack() {
       if (state.meetingScreenSharing && screenStream) {
-        displayTrack = screenStream.getVideoTracks()[0] || null;
-      } else if (processedVideoTrack && state.meetingBgMode !== "none") {
-        displayTrack = processedVideoTrack;
-      } else if (rawCamStream) {
-        displayTrack = rawCamStream.getVideoTracks()[0] || null;
+        return screenStream.getVideoTracks()[0] || null;
       }
+      if (processedVideoTrack && state.meetingBgMode !== "none") {
+        return processedVideoTrack;
+      }
+      if (rawCamStream) {
+        return rawCamStream.getVideoTracks()[0] || null;
+      }
+      return null;
+    }
 
-      if (displayTrack) {
-        const currentStream = localVideoEl.srcObject;
-        const currentTrack = currentStream && currentStream.getVideoTracks()[0];
-        if (currentTrack !== displayTrack) {
-          localVideoEl.srcObject = new MediaStream([displayTrack]);
-        }
-        localVideoEl.play().catch(() => {});
-      } else {
-        localVideoEl.srcObject = null;
+    function bindVideoElementStream(videoEl, streamOrTrack, isVideoVisible) {
+      if (!videoEl) return;
+      if (!isVideoVisible || !streamOrTrack) {
+        videoEl.srcObject = null;
+        return;
+      }
+      const targetStream =
+        streamOrTrack instanceof MediaStream
+          ? streamOrTrack
+          : new MediaStream([streamOrTrack]);
+
+      if (videoEl.srcObject !== targetStream) {
+        videoEl.srcObject = targetStream;
+      }
+      if (videoEl.paused) {
+        videoEl.play().catch(() => {});
       }
     }
 
-    function attachRemoteVideos() {
-      for (const [remotePeerId, stream] of meetingRemoteStreams.entries()) {
-        const vidEl = document.getElementById(`remote-video-${remotePeerId}`);
-        if (vidEl && vidEl.srcObject !== stream) {
-          vidEl.srcObject = stream;
-          vidEl.play().catch(() => {});
+    function attachMeetingVideos() {
+      const localVisible = Boolean(state.meetingCamOn || state.meetingScreenSharing);
+      const localTrack = getLocalDisplayTrack();
+
+      const localTileEl = document.getElementById("meeting-local-video");
+      bindVideoElementStream(localTileEl, localTrack, localVisible);
+
+      const spotlightEl = document.getElementById("meeting-spotlight-video");
+      if (spotlightEl) {
+        const spotlightSource = spotlightEl.getAttribute("data-spotlight-source") || "";
+        if (spotlightSource === "local") {
+          bindVideoElementStream(spotlightEl, localTrack, localVisible);
+        } else if (spotlightSource.startsWith("remote:")) {
+          const rId = spotlightSource.slice("remote:".length);
+          const peer = state.meetingRemotePeers.find((p) => p.peerId === rId);
+          const rVisible = Boolean(peer && (peer.camOn || peer.screenSharing));
+          const rStream = meetingRemoteStreams.get(rId) || null;
+          bindVideoElementStream(spotlightEl, rStream, rVisible);
         }
+      }
+
+      for (const peer of state.meetingRemotePeers) {
+        const vidEl = document.getElementById(`remote-video-${peer.peerId}`);
+        if (!vidEl) continue;
+        const rVisible = Boolean(peer.camOn || peer.screenSharing);
+        const rStream = meetingRemoteStreams.get(peer.peerId) || null;
+        bindVideoElementStream(vidEl, rStream, rVisible);
       }
     }
 
@@ -1726,7 +1892,6 @@
       const pc = new RTCPeerConnection(RTC_SERVERS);
       meetingPeerConnections.set(remotePeerId, pc);
 
-      // 自分の音声・映像トラックを追加
       if (rawMicStream) {
         rawMicStream.getAudioTracks().forEach((t) => {
           t.enabled = state.meetingMicOn;
@@ -1771,6 +1936,9 @@
         if (pc.connectionState === "failed" || pc.connectionState === "closed") {
           meetingPeerConnections.delete(remotePeerId);
           meetingRemoteStreams.delete(remotePeerId);
+          if (state.meetingPinnedPeerId === remotePeerId) {
+            state.meetingPinnedPeerId = null;
+          }
           render();
         }
       };
@@ -1787,7 +1955,6 @@
 
       await leaveOnlineMeeting(false);
 
-      // カメラ・マイク取得（片方だけでも入室できるよう個別フォールバック）
       try {
         rawMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
       } catch (_) {
@@ -1816,25 +1983,24 @@
       state.appMode = "meeting-room";
       state.meetingChatOpen = false;
       state.meetingScreenSharing = false;
+      state.meetingPinnedPeerId = null;
+      state.meetingStageZoom = 100;
       syncRingtone();
 
       await syncMyParticipantPresence();
 
-      // チャット購読
       const chatQ = query(collection(db, "meetings", meetingId, "chat"), orderBy("createdAt", "asc"));
       unsubMeetingChat = onSnapshot(chatQ, (snap) => {
         state.meetingChatMessages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
         render();
       });
 
-      // シグナリング（Offer / Answer / ICE Candidate）購読
       unsubMeetingSignals = onSnapshot(collection(db, "meetings", meetingId, "signals"), (snap) => {
         snap.docChanges().forEach(async (change) => {
           if (change.type !== "added") return;
           const sig = change.doc.data();
           if (sig.to !== myMeetingPeerId) return;
 
-          // 処理後にドキュメント削除してクリーンに保つ
           deleteDoc(change.doc.ref).catch(() => {});
 
           try {
@@ -1865,7 +2031,6 @@
         });
       });
 
-      // 参加者リスト購読（辞書順でIDが大きい側がOfferを発行して衝突防止）
       unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "participants"), async (snap) => {
         const now = Date.now();
         const all = snap.docs
@@ -1875,17 +2040,18 @@
         const remotes = all.filter((p) => p.peerId !== myMeetingPeerId);
         state.meetingRemotePeers = remotes;
 
-        // 退出したピアのクリーンアップ
         const activeRemoteIds = new Set(remotes.map((r) => r.peerId));
         for (const [oldId, oldPc] of meetingPeerConnections.entries()) {
           if (!activeRemoteIds.has(oldId)) {
             try { oldPc.close(); } catch (_) {}
             meetingPeerConnections.delete(oldId);
             meetingRemoteStreams.delete(oldId);
+            if (state.meetingPinnedPeerId === oldId) {
+              state.meetingPinnedPeerId = null;
+            }
           }
         }
 
-        // 新規参加ピアへ接続
         for (const remote of remotes) {
           if (!meetingPeerConnections.has(remote.peerId) && myMeetingPeerId > remote.peerId) {
             const pc = await createMeetingPeerConnection(meetingId, remote);
@@ -1904,7 +2070,6 @@
         render();
       });
 
-      // URLの ?meeting= パラメータを整理
       if (window.location.search.includes("meeting=")) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
@@ -1948,6 +2113,8 @@
       state.meetingChatMessages = [];
       state.meetingScreenSharing = false;
       state.meetingBgMode = "none";
+      state.meetingPinnedPeerId = null;
+      state.meetingStageZoom = 100;
 
       if (returnToLobby) {
         state.appMode = "meeting-lobby";
@@ -1990,7 +2157,7 @@
         state.meetingScreenSharing = true;
         await replaceOutgoingVideoForAllPeers();
         await syncMyParticipantPresence();
-        showToast("画面共有を開始しました。");
+        showToast("画面共有を開始しました（メイン表示に切り替わります）。");
         render();
       } catch (err) {
         showToast("画面共有がキャンセルされたか開始できませんでした。");
@@ -2408,7 +2575,6 @@
         render();
       });
 
-      // オンライン会議一覧の同期（自分が作成者または招待された会議のみ表示）
       unsubMeetings = onSnapshot(collection(db, "meetings"), (snap) => {
         const meEmail = myEmailLower();
         state.meetings = snap.docs
@@ -2421,7 +2587,6 @@
           })
           .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-        // 招待URL（?meeting=xxx）からの自動入室処理
         if (state.pendingDeepLinkMeetingId) {
           const targetId = state.pendingDeepLinkMeetingId;
           state.pendingDeepLinkMeetingId = "";
@@ -2433,7 +2598,6 @@
         render();
       });
 
-      // 会議用保存グループの同期
       unsubMeetingGroups = onSnapshot(collection(db, "meetingGroups"), (snap) => {
         const meEmail = myEmailLower();
         state.meetingGroups = snap.docs
@@ -2582,12 +2746,10 @@
         return;
       }
 
-      // モード別レンダリング
       if (state.appMode === "meeting-room") {
         root.innerHTML = renderMeetingRoomScreen();
         bindMainEvents(null);
-        attachLocalPreviewVideo();
-        attachRemoteVideos();
+        attachMeetingVideos();
         renderToastIfNeeded(root);
         return;
       }
@@ -2848,13 +3010,119 @@
       `;
     }
 
+    function buildAllMeetingParticipants() {
+      const meName = myDisplayName();
+      const localItem = {
+        id: "local",
+        isLocal: true,
+        name: `${meName}（自分）`,
+        camOn: Boolean(state.meetingCamOn),
+        micOn: Boolean(state.meetingMicOn),
+        screenSharing: Boolean(state.meetingScreenSharing),
+        bgActive: Boolean(state.meetingBgMode !== "none" && !state.meetingScreenSharing),
+        mirror: Boolean(!state.meetingScreenSharing)
+      };
+      const remoteItems = state.meetingRemotePeers.map((peer) => ({
+        id: peer.peerId,
+        isLocal: false,
+        name: peer.name || "参加者",
+        camOn: Boolean(peer.camOn),
+        micOn: Boolean(peer.micOn),
+        screenSharing: Boolean(peer.screenSharing),
+        bgActive: false,
+        mirror: false
+      }));
+      return [localItem, ...remoteItems];
+    }
+
+    function resolveSpotlightParticipant(allParticipants) {
+      // 1. 画面共有中の参加者がいれば最優先で自動メイン表示
+      const sharer = allParticipants.find((p) => p.screenSharing);
+      if (sharer) {
+        return {
+          participant: sharer,
+          reason: sharer.isLocal ? "自分の画面共有をメイン表示中" : `${sharer.name} さんの画面共有をメイン表示中`,
+          isAutoShare: true,
+          isManualPin: false
+        };
+      }
+
+      // 2. 手動ピン留めが有効な場合
+      if (state.meetingPinnedPeerId) {
+        const pinned = allParticipants.find((p) => p.id === state.meetingPinnedPeerId);
+        if (pinned) {
+          return {
+            participant: pinned,
+            reason: `ピン留め中：${pinned.name}`,
+            isAutoShare: false,
+            isManualPin: true
+          };
+        }
+      }
+
+      return null;
+    }
+
+    function renderParticipantTileHtml(p, isPinnedInSpotlight, isCompactStrip) {
+      const videoVisible = Boolean(p.camOn || p.screenSharing);
+      const spotlightSource = p.isLocal ? "local" : `remote:${p.id}`;
+      const videoId = p.isLocal ? "meeting-local-video-dup" : `remote-video-${p.id}`;
+      const actualVideoId = p.isLocal && !isPinnedInSpotlight ? "meeting-local-video" : videoId;
+
+      return `
+        <div
+          class="video-tile ${isPinnedInSpotlight ? "pinned-tile" : ""}"
+          data-toggle-pin-peer="${escapeHtml(p.id)}"
+          title="クリックでメイン表示にピン留め／解除"
+        >
+          <video
+            id="${escapeHtml(actualVideoId)}"
+            data-spotlight-source="${escapeHtml(spotlightSource)}"
+            autoplay
+            playsinline
+            ${p.isLocal ? "muted" : ""}
+            class="${p.mirror ? "mirror" : ""} ${videoVisible ? "" : "hidden-video"}"
+          ></video>
+          ${!videoVisible ? `
+            <div class="video-cam-off-overlay">
+              <div style="font-size:${isCompactStrip ? "26px" : "36px"};">👤</div>
+              <div style="font-size:${isCompactStrip ? "0.75rem" : "0.85rem"};">${escapeHtml(p.name)}（カメラオフ）</div>
+            </div>
+          ` : ""}
+          <div class="video-pin-chip">
+            ${isPinnedInSpotlight ? "📌 メイン表示中" : "📌 ピン留め"}
+          </div>
+          <div class="video-badge">
+            <span>${escapeHtml(p.name)}</span>
+            <span>${p.micOn ? "🎙️" : "🔇"}</span>
+            ${p.screenSharing ? `<span>🖥️共有中</span>` : ""}
+            ${p.bgActive ? `<span>🪄背景変更</span>` : ""}
+          </div>
+        </div>
+      `;
+    }
+
     function renderMeetingRoomScreen() {
       const meeting = state.meetings.find((m) => m.id === state.activeMeetingId) || {
         id: state.activeMeetingId,
         title: "オンライン会議",
         invitedMembers: []
       };
-      const totalCount = 1 + state.meetingRemotePeers.length;
+      const allParticipants = buildAllMeetingParticipants();
+      const totalCount = allParticipants.length;
+      const spotlightInfo = resolveSpotlightParticipant(allParticipants);
+      const zoomPct = clampZoomPercent(state.meetingStageZoom);
+      const zoomScale = zoomPct / 100;
+
+      // メインステージがある場合、残りの参加者は下部横並びにする
+      const spotlightId = spotlightInfo ? spotlightInfo.participant.id : null;
+      const stripParticipants = spotlightId
+        ? allParticipants.filter((p) => p.id !== spotlightId)
+        : allParticipants;
+
+      const sp = spotlightInfo ? spotlightInfo.participant : null;
+      const spVideoVisible = sp ? Boolean(sp.camOn || sp.screenSharing) : false;
+      const spSource = sp ? (sp.isLocal ? "local" : `remote:${sp.id}`) : "";
 
       return `
         <header class="app-header">
@@ -2872,41 +3140,78 @@
 
         <main class="content">
           <div class="meeting-stage ${state.meetingChatOpen ? "with-chat" : ""}">
-            <div class="video-grid">
-              <!-- 自分の映像タイル -->
-              <div class="video-tile">
-                <video id="meeting-local-video" autoplay muted playsinline class="${state.meetingScreenSharing ? "" : "mirror"}"></video>
-                ${(!state.meetingCamOn && !state.meetingScreenSharing) ? `
-                  <div class="video-cam-off-overlay">
-                    <div style="font-size:36px;">👤</div>
-                    <div>${escapeHtml(myDisplayName())}（カメラオフ）</div>
-                  </div>
-                ` : ""}
-                <div class="video-badge">
-                  <span>${escapeHtml(myDisplayName())}（自分）</span>
-                  <span>${state.meetingMicOn ? "🎙️" : "🔇"}</span>
-                  ${state.meetingScreenSharing ? `<span>🖥️共有中</span>` : ""}
-                  ${state.meetingBgMode !== "none" && !state.meetingScreenSharing ? `<span>🪄背景変更</span>` : ""}
+            <div class="meeting-layout-column">
+              <!-- ズーム操作バー（50%〜300%・リセット） -->
+              <div class="stage-zoom-toolbar">
+                <div class="row-gap">
+                  <strong>🔍 メイン表示ズーム：</strong>
+                  <button type="button" class="small" data-action="zoom-out-stage" ${zoomPct <= ZOOM_MIN ? "disabled" : ""}>－</button>
+                  <input
+                    id="meeting-zoom-slider"
+                    type="range"
+                    min="${ZOOM_MIN}"
+                    max="${ZOOM_MAX}"
+                    step="5"
+                    value="${zoomPct}"
+                    aria-label="表示倍率"
+                  />
+                  <button type="button" class="small" data-action="zoom-in-stage" ${zoomPct >= ZOOM_MAX ? "disabled" : ""}>＋</button>
+                  <span style="min-width:46px; font-weight:700; text-align:center;">${zoomPct}%</span>
+                  <button type="button" class="small ${zoomPct !== 100 ? "accent" : ""}" data-action="reset-stage-zoom">
+                    100% リセット
+                  </button>
+                </div>
+                <div class="row-gap">
+                  ${spotlightInfo && spotlightInfo.isManualPin && !spotlightInfo.isAutoShare ? `
+                    <button type="button" class="small" data-action="clear-pinned-peer">📌 ピン解除</button>
+                  ` : `
+                    <span class="muted" style="color:#94a3b8; font-size:0.72rem;">
+                      ${spotlightInfo && spotlightInfo.isAutoShare ? "🖥️ 画面共有を自動メイン表示中" : "※ タイルをタップでメイン表示ピン留め"}
+                    </span>
+                  `}
                 </div>
               </div>
 
-              <!-- リモート参加者の映像タイル -->
-              ${state.meetingRemotePeers.map((peer) => `
-                <div class="video-tile">
-                  <video id="remote-video-${escapeHtml(peer.peerId)}" autoplay playsinline></video>
-                  ${(!peer.camOn && !peer.screenSharing) ? `
-                    <div class="video-cam-off-overlay">
-                      <div style="font-size:36px;">👤</div>
-                      <div>${escapeHtml(peer.name || "参加者")}（カメラオフ）</div>
-                    </div>
-                  ` : ""}
+              ${sp ? `
+                <!-- メインステージ（画面共有・ピン留め） -->
+                <div class="main-spotlight-wrapper" title="拡大時はスクロールして全体を確認できます">
+                  <div
+                    class="main-spotlight-canvas"
+                    style="transform: scale(${zoomScale});"
+                  >
+                    <video
+                      id="meeting-spotlight-video"
+                      data-spotlight-source="${escapeHtml(spSource)}"
+                      autoplay
+                      playsinline
+                      ${sp.isLocal ? "muted" : ""}
+                      class="${sp.mirror && !sp.screenSharing ? "mirror" : ""} ${spVideoVisible ? "" : "hidden-video"}"
+                    ></video>
+                    ${!spVideoVisible ? `
+                      <div class="video-cam-off-overlay">
+                        <div style="font-size:44px;">👤</div>
+                        <div>${escapeHtml(sp.name)}（カメラオフ）</div>
+                      </div>
+                    ` : ""}
+                  </div>
                   <div class="video-badge">
-                    <span>${escapeHtml(peer.name || "参加者")}</span>
-                    <span>${peer.micOn ? "🎙️" : "🔇"}</span>
-                    ${peer.screenSharing ? `<span>🖥️画面共有</span>` : ""}
+                    <span>${escapeHtml(spotlightInfo.reason)}</span>
+                    <span>${sp.micOn ? "🎙️" : "🔇"}</span>
                   </div>
                 </div>
-              `).join("")}
+
+                <!-- 下部横並びエリア（残りの参加者） -->
+                ${stripParticipants.length ? `
+                  <div class="bottom-strip-grid">
+                    ${stripParticipants.map((p) => renderParticipantTileHtml(p, false, true)).join("")}
+                  </div>
+                ` : ""}
+              ` : `
+                <!-- 通常グリッド表示（共有・ピン留めなし） -->
+                <div class="video-grid">
+                  ${allParticipants.map((p) => renderParticipantTileHtml(p, false, false)).join("")}
+                </div>
+              `}
             </div>
 
             ${state.meetingChatOpen ? `
@@ -3410,7 +3715,6 @@
     // モーダル描画（会議作成・背景変更・招待など）
     // ==========================================
     function renderModal(modal) {
-      // 1. 新規オンライン会議作成＋連絡先・グループ招待モーダル
       if (modal.type === "create-meeting") {
         const pendingList = Array.isArray(modal.pendingInvites) ? modal.pendingInvites : [];
         const saveAsGroup = modal.saveAsGroup !== false;
@@ -3519,7 +3823,6 @@
         `;
       }
 
-      // 2. 保存済み会議グループ管理モーダル
       if (modal.type === "meeting-groups") {
         return `
           <div class="modal-backdrop" data-modal-backdrop="true">
@@ -3561,7 +3864,6 @@
         `;
       }
 
-      // 3. 会議中の背景変更モーダル
       if (modal.type === "meeting-bg") {
         return `
           <div class="modal-backdrop" data-modal-backdrop="true">
@@ -3591,7 +3893,6 @@
         `;
       }
 
-      // 以下、既存の絆トーク用モーダル群
       if (modal.type === "invite-members") {
         const meEmail = myEmailLower();
         const lastInvited = Array.isArray(modal.lastInvitedBatch) ? modal.lastInvitedBatch : [];
@@ -3624,7 +3925,7 @@
                       href="${escapeHtml(buildGmailComposeUrl(lastInvited))}"
                       target="_blank"
                       rel="noopener noreferrer"
-                      style="flex:1; display:inline-block; text-align:center; text-decoration:none; background:var(--accent); color:#fff; border:1px solid var(--accent); border-radius:10px; padding:9px 12px; font-size:0.85rem; font-weight:700;"
+                      style="flex:1; display:inline-block; text-decoration:none; background:var(--accent); color:#fff; border:1px solid var(--accent); border-radius:10px; padding:9px 12px; font-size:0.85rem; font-weight:700;"
                     >
                       ✉️ ブラウザでGmailを開いて送信（${lastInvited.length}人宛て）
                     </a>
@@ -4321,6 +4622,42 @@
         });
       }
 
+      // 会議ピン留め切り替え
+      document.querySelectorAll("[data-toggle-pin-peer]").forEach((tile) => {
+        tile.addEventListener("click", () => {
+          const targetId = tile.getAttribute("data-toggle-pin-peer");
+          if (!targetId) return;
+          if (state.meetingPinnedPeerId === targetId) {
+            state.meetingPinnedPeerId = null;
+            showToast("ピン留めを解除しました。");
+          } else {
+            state.meetingPinnedPeerId = targetId;
+            showToast("メイン表示にピン留めしました（もう一度タップで解除）。");
+          }
+          render();
+        });
+      });
+
+      // 会議ズームスライダー
+      const zoomSlider = document.getElementById("meeting-zoom-slider");
+      if (zoomSlider) {
+        zoomSlider.addEventListener("input", () => {
+          state.meetingStageZoom = clampZoomPercent(zoomSlider.value);
+          const canvas = document.querySelector(".main-spotlight-canvas");
+          if (canvas) {
+            canvas.style.transform = `scale(${state.meetingStageZoom / 100})`;
+          }
+          const labelSpan = zoomSlider.parentElement ? zoomSlider.parentElement.querySelector("span") : null;
+          if (labelSpan) {
+            labelSpan.textContent = `${state.meetingStageZoom}%`;
+          }
+        });
+        zoomSlider.addEventListener("change", () => {
+          state.meetingStageZoom = clampZoomPercent(zoomSlider.value);
+          render();
+        });
+      }
+
       // 会議作成モーダル内の入力＆連絡先検索候補イベント
       const meetingTitleInput = document.getElementById("meeting-title-input");
       if (meetingTitleInput) {
@@ -4470,7 +4807,6 @@
         });
       }
 
-      // 既存イベント類
       document.querySelectorAll("[data-top-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
           state.activeTopTab = btn.getAttribute("data-top-tab");
@@ -4689,7 +5025,6 @@
           box.innerHTML = "";
           return;
         }
-
         if (!state.cachedContacts.length) {
           box.innerHTML = `
             <div class="muted" style="font-size:0.74rem; padding:4px 2px;">
@@ -4860,6 +5195,30 @@
       // ==========================================
       // オンライン会議関連アクション
       // ==========================================
+      if (action === "zoom-in-stage") {
+        state.meetingStageZoom = clampZoomPercent(state.meetingStageZoom + ZOOM_STEP);
+        render();
+        return;
+      }
+
+      if (action === "zoom-out-stage") {
+        state.meetingStageZoom = clampZoomPercent(state.meetingStageZoom - ZOOM_STEP);
+        render();
+        return;
+      }
+
+      if (action === "reset-stage-zoom") {
+        state.meetingStageZoom = 100;
+        render();
+        return;
+      }
+
+      if (action === "clear-pinned-peer") {
+        state.meetingPinnedPeerId = null;
+        render();
+        return;
+      }
+
       if (action === "switch-to-meeting-lobby") {
         state.appMode = "meeting-lobby";
         state.modal = null;
@@ -4989,7 +5348,6 @@
 
         try {
           const nowTs = Date.now();
-          // 招待者を許可リストにも自動登録（未登録の人が入室できるよう保証）
           for (const inv of invitedList) {
             await setDoc(
               doc(db, "allowedMembers", inv.email),
@@ -5003,7 +5361,6 @@
             );
           }
 
-          // 次回用にグループ保存がオンの場合
           if (saveAsGroup && invitedList.length > 0) {
             await addDoc(collection(db, "meetingGroups"), {
               name: groupName,
