@@ -2123,6 +2123,64 @@
       }
     }
 
+async function toggleMeetingScreenShare() {
+  if (state.meetingScreenSharing) {
+    if (typeof stopScreenShareSafe === "function") {
+      await stopScreenShareSafe();
+    } else if (typeof stopMeetingScreenShare === "function") {
+      await stopMeetingScreenShare();
+    }
+    if (typeof showToast === "function") {
+      showToast("画面共有を停止しました。");
+    }
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    if (typeof showToast === "function") {
+      showToast("お使いのブラウザ・端末は画面共有の発信に対応していません（閲覧は可能です）。");
+    }
+    return;
+  }
+
+  try {
+    screenStream = await navigator.mediaDevices.getDisplayMedia({
+      video: { cursor: "always" },
+      audio: false
+    });
+    const track = screenStream.getVideoTracks()[0];
+    if (track) {
+      track.onended = async () => {
+        if (typeof stopScreenShareSafe === "function") {
+          await stopScreenShareSafe();
+        } else if (typeof stopMeetingScreenShare === "function") {
+          await stopMeetingScreenShare();
+        }
+      };
+    }
+    state.meetingScreenSharing = true;
+    if (typeof replaceOutgoingVideoForAllPeers === "function") {
+      await replaceOutgoingVideoForAllPeers();
+    }
+    if (typeof syncMyParticipantPresence === "function") {
+      await syncMyParticipantPresence();
+    }
+    if (typeof attachMeetingVideoStreams === "function") {
+      attachMeetingVideoStreams();
+    }
+    if (typeof showToast === "function") {
+      showToast("画面共有を開始しました（メイン表示に切り替わります）。");
+    }
+    render();
+  } catch (err) {
+    state.meetingScreenSharing = false;
+    if (typeof showToast === "function") {
+      showToast("画面共有がキャンセルされたか開始できませんでした。");
+    }
+    render();
+  }
+}
+
 async function stopScreenShareSafe() {
   if (screenStream) {
     screenStream.getTracks().forEach((track) => {
