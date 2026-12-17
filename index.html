@@ -2033,11 +2033,26 @@
 
       unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "participants"), async (snap) => {
         const now = Date.now();
-        const all = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((p) => now - (p.updatedAt || 0) < 3600000);
+        const me = String(myMeetingPeerId || "").trim().toLowerCase();
 
-        const remotes = all.filter((p) => p.peerId !== myMeetingPeerId);
+        const all = snap.docs
+          .map((d) => {
+            const data = d.data() || {};
+            const normalizedId = String(data.peerId || d.id || "").trim().toLowerCase();
+            return { id: d.id, ...data, peerId: normalizedId };
+          })
+          .filter((p) => p.peerId && now - (p.updatedAt || 0) < 3600000);
+
+        const uniqueRemotes = new Map();
+        for (const p of all) {
+          if (p.peerId === me) continue;
+          const prev = uniqueRemotes.get(p.peerId);
+          if (!prev || (p.updatedAt || 0) >= (prev.updatedAt || 0)) {
+            uniqueRemotes.set(p.peerId, p);
+          }
+        }
+
+        const remotes = Array.from(uniqueRemotes.values());
         state.meetingRemotePeers = remotes;
 
         const activeRemoteIds = new Set(remotes.map((r) => r.peerId));
