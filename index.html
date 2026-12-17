@@ -2196,6 +2196,43 @@ async function toggleMeetingScreenShare() {
   }
 }
 
+function attachMeetingVideoStreams() {
+  const localStreamForView =
+    state.meetingScreenSharing && screenStream ? screenStream : rawCamStream;
+
+  document.querySelectorAll("[data-spotlight-source]").forEach((videoEl) => {
+    const srcKey = (videoEl.getAttribute("data-spotlight-source") || "").trim();
+
+    if (srcKey === "local") {
+      if (localStreamForView) {
+        localStreamForView.getVideoTracks().forEach((t) => {
+          t.enabled = state.meetingScreenSharing ? true : Boolean(state.meetingCamOn);
+        });
+        if (videoEl.srcObject !== localStreamForView) {
+          videoEl.srcObject = localStreamForView;
+        }
+        videoEl.muted = true;
+        videoEl.play().catch(() => {});
+      } else {
+        videoEl.srcObject = null;
+      }
+    } else if (srcKey.startsWith("remote:")) {
+      const peerId = srcKey.slice("remote:".length).trim().toLowerCase();
+      const remoteStream = meetingRemoteStreams.get(peerId) || null;
+      if (remoteStream) {
+        remoteStream.getVideoTracks().forEach((t) => {
+          t.enabled = true;
+        });
+        if (videoEl.srcObject !== remoteStream) {
+          videoEl.srcObject = remoteStream;
+        }
+        videoEl.muted = true;
+        videoEl.play().catch(() => {});
+      }
+    }
+  });
+}
+
 async function stopScreenShareSafe() {
   if (screenStream) {
     screenStream.getTracks().forEach((track) => {
@@ -3146,7 +3183,7 @@ async function stopScreenShareSafe() {
             data-spotlight-source="${escapeHtml(spotlightSource)}"
             autoplay
             playsinline
-            ${p.isLocal ? "muted" : ""}
+            muted
             class="${p.mirror ? "mirror" : ""} ${videoVisible ? "" : "hidden-video"}"
           ></video>
           ${!videoVisible ? `
