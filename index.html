@@ -2123,46 +2123,39 @@
       }
     }
 
-    async function toggleMeetingScreenShare() {
-      if (state.meetingScreenSharing) {
-        if (screenStream) {
-          screenStream.getTracks().forEach((t) => t.stop());
-          screenStream = null;
-        }
-        state.meetingScreenSharing = false;
-        await replaceOutgoingVideoForAllPeers();
-        await syncMyParticipantPresence();
-        showToast("画面共有を停止しました。");
-        render();
-        return;
-      }
+async function stopScreenShareSafe() {
+  if (screenStream) {
+    screenStream.getTracks().forEach((track) => {
+      track.onended = null;
+      track.stop();
+    });
+    screenStream = null;
+  }
 
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-        showToast("お使いのブラウザ・端末は画面共有の発信に対応していません（閲覧は可能です）。");
-        return;
-      }
+  state.meetingScreenSharing = false;
 
+  const fallbackTrack = rawCamStream ? (rawCamStream.getVideoTracks()[0] || null) : null;
+  if (fallbackTrack) {
+    fallbackTrack.enabled = Boolean(state.meetingCamOn);
+  }
+
+  for (const peerConn of meetingPeers.values()) {
+    const sender = peerConn.getSenders().find((s) => s.track && s.track.kind === "video");
+    if (sender) {
       try {
-        screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-        const track = screenStream.getVideoTracks()[0];
-        if (track) {
-          track.onended = async () => {
-            screenStream = null;
-            state.meetingScreenSharing = false;
-            await replaceOutgoingVideoForAllPeers();
-            await syncMyParticipantPresence();
-            render();
-          };
-        }
-        state.meetingScreenSharing = true;
-        await replaceOutgoingVideoForAllPeers();
-        await syncMyParticipantPresence();
-        showToast("画面共有を開始しました（メイン表示に切り替わります）。");
-        render();
-      } catch (err) {
-        showToast("画面共有がキャンセルされたか開始できませんでした。");
-      }
+        await sender.replaceTrack(fallbackTrack);
+      } catch (_) {}
     }
+  }
+
+  if (typeof syncMyParticipantPresence === "function") {
+    await syncMyParticipantPresence();
+  }
+  if (typeof attachMeetingVideoStreams === "function") {
+    attachMeetingVideoStreams();
+  }
+  render();
+}
 
     // ==========================================
     // 既存機能：画像圧縮・1対1音声通話・Firestore同期
