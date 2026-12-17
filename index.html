@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e3a5f" />
-  <title>絆トーク PWA（Ver23 本気モード・Google連絡先連携版）</title>
+  <title>絆トーク＆オンライン会議 PWA（Ver24）</title>
   <style>
     :root {
       --bg: #f3f5f8;
@@ -45,6 +45,12 @@
       display: flex;
       flex-direction: column;
       position: relative;
+    }
+
+    .app-shell.wide-meeting {
+      max-width: 1120px;
+      background: #0f172a;
+      color: #f8fafc;
     }
 
     header.app-header {
@@ -685,6 +691,7 @@
       max-height: 88vh;
       overflow-y: auto;
       background: #fff;
+      color: #0f172a;
       border-radius: 16px;
       padding: 18px;
       box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
@@ -720,6 +727,7 @@
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
       max-width: 90vw;
       text-align: center;
+      border: 1px solid rgba(255,255,255,0.2);
     }
 
     .muted { color: var(--muted); font-size: 0.82rem; }
@@ -745,7 +753,153 @@
       font-size: 0.78rem;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
+
+    /* オンライン会議用スタイル */
+    .meeting-stage {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .meeting-stage.with-chat {
+      grid-template-columns: 1fr 330px;
+    }
+
+    @media (max-width: 780px) {
+      .meeting-stage.with-chat {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      align-content: start;
+    }
+
+    .video-tile {
+      position: relative;
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 14px;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-tile video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #0f172a;
+    }
+
+    .video-tile video.mirror {
+      transform: scaleX(-1);
+    }
+
+    .video-badge {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .video-cam-off-overlay {
+      position: absolute;
+      inset: 0;
+      background: #1e293b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+
+    .meeting-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 12px;
+      border-radius: 14px;
+      position: sticky;
+      bottom: 10px;
+      z-index: 15;
+    }
+
+    .meeting-controls button {
+      background: #334155;
+      color: #fff;
+      border-color: #475569;
+      padding: 9px 13px;
+    }
+
+    .meeting-controls button.active-on {
+      background: #0f766e;
+      border-color: #14b8a6;
+    }
+
+    .meeting-controls button.muted-off {
+      background: #991b1b;
+      border-color: #ef4444;
+    }
+
+    .meeting-controls button.leave-btn {
+      background: #dc2626;
+      border-color: #f87171;
+    }
+
+    .meeting-chat-panel {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 72vh;
+    }
+
+    .bg-option-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .bg-option-btn {
+      padding: 10px 6px;
+      text-align: center;
+      font-size: 0.78rem;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .bg-option-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
   </style>
+  <!-- 背景変更（人物切り抜きAI）用 MediaPipe Selfie Segmentation -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -839,6 +993,15 @@
       { id: "st-6", emoji: "🚗", caption: "今から向かいます", bgColor: "#f1f5f9", isCustom: false, createdBy: "標準" }
     ];
 
+    const VIRTUAL_BG_MODES = [
+      { id: "none", label: "なし（そのまま）", icon: "🏠" },
+      { id: "blur-light", label: "ぼかし（弱）", icon: "🌫️" },
+      { id: "blur-strong", label: "ぼかし（強）", icon: "☁️" },
+      { id: "study", label: "書斎・木目風", icon: "📚" },
+      { id: "nature", label: "グリーン・自然", icon: "🌿" },
+      { id: "navy", label: "落ち着いた紺色", icon: "🌌" }
+    ];
+
     const RTC_SERVERS = {
       iceServers: [
         { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }
@@ -846,6 +1009,8 @@
     };
 
     const savedFontId = window.localStorage.getItem("kizuna_font_size") || "medium";
+    const initialUrlParams = new URLSearchParams(window.location.search);
+    const initialMeetingParam = initialUrlParams.get("meeting") || "";
 
     const state = {
       configReady: isConfigured,
@@ -858,6 +1023,9 @@
       googleAccessToken: "",
       cachedContacts: [],
       fontSizeId: FONT_SCALES.some((f) => f.id === savedFontId) ? savedFontId : "medium",
+      // 画面モード: "talk"（既存の絆トーク） | "meeting-lobby"（会議一覧・作成） | "meeting-room"（会議中）
+      appMode: initialMeetingParam ? "meeting-lobby" : "talk",
+      pendingDeepLinkMeetingId: initialMeetingParam,
       activeTopTab: "all",
       selectedCategoryId: "all",
       listSearchQuery: "",
@@ -881,7 +1049,21 @@
       allowedMembersList: [],
       incomingCall: null,
       callStatus: "",
-      callMuted: false
+      callMuted: false,
+      // オンライン会議用ステート
+      meetings: [],
+      meetingGroups: [],
+      activeMeetingId: null,
+      meetingParticipants: [],
+      meetingChatMessages: [],
+      meetingChatOpen: false,
+      meetingChatDraft: "",
+      meetingMicOn: true,
+      meetingCamOn: true,
+      meetingScreenSharing: false,
+      meetingBgMode: "none",
+      meetingBgLoading: false,
+      meetingRemotePeers: [] // [{ peerId, name, email, camOn, micOn, screenSharing }]
     };
 
     let app = null;
@@ -903,6 +1085,26 @@
     let toastText = "";
     let ringtoneTimer = null;
     let audioCtx = null;
+
+    // オンライン会議用 WebRTC & 背景加工変数
+    const myMeetingPeerId = "peer-" + Math.random().toString(36).slice(2, 10) + "-" + Date.now().toString(36);
+    let rawCamStream = null;
+    let rawMicStream = null;
+    let screenStream = null;
+    let processedVideoTrack = null;
+    let bgProcessorTimer = null;
+    let bgSourceVideo = null;
+    let bgOutputCanvas = null;
+    let bgMaskCanvas = null;
+    let selfieSegmenter = null;
+    let latestSegmentationMask = null;
+    let unsubMeetings = null;
+    let unsubMeetingGroups = null;
+    let unsubMeetingParticipants = null;
+    let unsubMeetingChat = null;
+    let unsubMeetingSignals = null;
+    const meetingPeerConnections = new Map(); // remotePeerId -> RTCPeerConnection
+    const meetingRemoteStreams = new Map();   // remotePeerId -> MediaStream
 
     function applyFontSize() {
       const conf = FONT_SCALES.find((f) => f.id === state.fontSizeId) || FONT_SCALES[1];
@@ -934,7 +1136,7 @@
     }
 
     function syncRingtone() {
-      if (state.incomingCall && !activeCallId) {
+      if (state.incomingCall && !activeCallId && state.appMode !== "meeting-room") {
         if (!ringtoneTimer) {
           playRingBeep();
           ringtoneTimer = setInterval(playRingBeep, 1500);
@@ -952,7 +1154,7 @@
       toastTimer = setTimeout(() => {
         toastText = "";
         render();
-      }, 3200);
+      }, 3400);
     }
 
     function escapeHtml(str) {
@@ -1077,7 +1279,7 @@
           } catch (_) {}
           throw new Error(
             detail ||
-            `People API の呼び出しに失敗しました（HTTP ${res.status}）。Google Cloud Console で Google People API が有効か確認してください。`
+            `People API の呼び出しに失敗しました（HTTP ${res.status}）。`
           );
         }
 
@@ -1108,6 +1310,23 @@
 
       items.sort((a, b) => a.name.localeCompare(b.name, "ja"));
       return items;
+    }
+
+    async function ensureGoogleContactsLoaded() {
+      if (state.cachedContacts.length > 0) return state.cachedContacts;
+      let token = state.googleAccessToken;
+      if (!token) {
+        token = await requestGoogleContactsToken();
+      }
+      let list;
+      try {
+        list = await fetchGoogleContactsList(token);
+      } catch (_) {
+        token = await requestGoogleContactsToken();
+        list = await fetchGoogleContactsList(token);
+      }
+      state.cachedContacts = list;
+      return list;
     }
 
     async function ensureUncategorizedDirectRoom(memberName, memberEmail) {
@@ -1179,8 +1398,34 @@
       };
     }
 
-    function buildGmailComposeUrl(invitedList) {
-      const { toEmail, bccEmails, subject, body } = buildInviteMailContent(invitedList);
+    function buildMeetingInviteMailContent(meetingObj, invitedList) {
+      const baseUrl = window.location.origin + window.location.pathname;
+      const meetingUrl = `${baseUrl}?meeting=${encodeURIComponent(meetingObj.id)}`;
+      const bccEmails = invitedList.map((p) => p.email).filter(Boolean).join(",");
+      const toEmail = invitedList.length === 1 ? invitedList[0].email : "";
+      const meName = myDisplayName();
+      const subject = `【オンライン会議招待】${meetingObj.title}`;
+      const bodyLines = [
+        invitedList.length === 1 ? `${invitedList[0].name} さん` : "皆さま",
+        "",
+        `${meName} から、招待制オンライン会議「${meetingObj.title}」のご案内です。`,
+        "時間制限なしでご利用いただけます。下の会議専用リンクを開き、許可されたGoogleアカウントで入室してください。",
+        "",
+        "▼ オンライン会議 入室リンク",
+        meetingUrl,
+        "",
+        "※ マイク・カメラのオン／オフ、画面共有、背景変更、文字チャットがご利用いただけます。"
+      ];
+      return {
+        toEmail,
+        bccEmails: invitedList.length > 1 ? bccEmails : "",
+        subject,
+        body: bodyLines.join("\n"),
+        meetingUrl
+      };
+    }
+
+    function buildGmailComposeUrlFromContent({ toEmail, bccEmails, subject, body }) {
       const url = new URL("https://mail.google.com/mail/");
       url.searchParams.set("view", "cm");
       url.searchParams.set("fs", "1");
@@ -1191,13 +1436,12 @@
       return url.toString();
     }
 
-    function buildInviteMailtoUrl(invitedList) {
-      const { toEmail, bccEmails, subject, body } = buildInviteMailContent(invitedList);
-      const params = new URLSearchParams();
-      if (bccEmails) params.set("bcc", bccEmails);
-      params.set("subject", subject);
-      params.set("body", body);
-      return `mailto:${encodeURIComponent(toEmail)}?${params.toString()}`;
+    function buildGmailComposeUrl(invitedList) {
+      return buildGmailComposeUrlFromContent(buildInviteMailContent(invitedList));
+    }
+
+    function buildMeetingGmailComposeUrl(meetingObj, invitedList) {
+      return buildGmailComposeUrlFromContent(buildMeetingInviteMailContent(meetingObj, invitedList));
     }
 
     function openInviteEmailComposer(invitedList) {
@@ -1209,28 +1453,25 @@
       }
     }
 
+    function openMeetingEmailComposer(meetingObj, invitedList) {
+      if (!meetingObj || !invitedList || !invitedList.length) return;
+      const gmailUrl = buildMeetingGmailComposeUrl(meetingObj, invitedList);
+      const win = window.open(gmailUrl, "_blank", "noopener,noreferrer");
+      if (!win) {
+        showToast("ポップアップがブロックされました。画面内の「Gmailで会議招待を送る」ボタンを押してください。");
+      }
+    }
+
     async function loadGoogleContactsIntoInviteModal() {
-      if (!state.modal || state.modal.type !== "invite-members") return;
+      if (!state.modal) return;
       state.modal.contactsLoading = true;
       state.modal.contactsError = "";
       render();
 
       try {
-        let token = state.googleAccessToken;
-        if (!token) {
-          token = await requestGoogleContactsToken();
-        }
-        let list;
-        try {
-          list = await fetchGoogleContactsList(token);
-        } catch (firstErr) {
-          token = await requestGoogleContactsToken();
-          list = await fetchGoogleContactsList(token);
-        }
-
+        const list = await ensureGoogleContactsLoaded();
         const existingEmails = new Set(state.allowedMembersList.map((m) => (m.email || "").toLowerCase()));
-        state.cachedContacts = list;
-        if (state.modal && state.modal.type === "invite-members") {
+        if (state.modal) {
           state.modal.contactsLoading = false;
           state.modal.contactsLoaded = true;
           state.modal.contactsError = "";
@@ -1241,7 +1482,7 @@
           render();
         }
       } catch (err) {
-        if (state.modal && state.modal.type === "invite-members") {
+        if (state.modal) {
           state.modal.contactsLoading = false;
           state.modal.contactsError = err.message || String(err);
           render();
@@ -1249,6 +1490,516 @@
       }
     }
 
+    // ==========================================
+    // オンライン会議：背景変更（MediaPipe）＋メディア制御
+    // ==========================================
+    function drawVirtualBackgroundPattern(ctx, w, h, mode) {
+      if (mode === "study") {
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, "#5c3d2e");
+        grad.addColorStop(0.5, "#7c5238");
+        grad.addColorStop(1, "#3e2723");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(255,255,255,0.06)";
+        for (let y = 20; y < h; y += 64) {
+          ctx.fillRect(0, y, w, 6);
+        }
+      } else if (mode === "nature") {
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, "#14532d");
+        grad.addColorStop(0.6, "#15803d");
+        grad.addColorStop(1, "#064e3b");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(255,255,255,0.08)";
+        ctx.beginPath();
+        ctx.arc(w * 0.2, h * 0.25, 90, 0, Math.PI * 2);
+        ctx.arc(w * 0.78, h * 0.3, 120, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, "#0f172a");
+        grad.addColorStop(1, "#1e3a5f");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
+
+    async function ensureSelfieSegmenter() {
+      if (selfieSegmenter) return selfieSegmenter;
+      if (typeof window.SelfieSegmentation === "undefined") {
+        throw new Error("背景切り抜きライブラリの読み込みがまだ完了していません。");
+      }
+      const seg = new window.SelfieSegmentation({
+        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`
+      });
+      seg.setOptions({ modelSelection: 1 });
+      seg.onResults((results) => {
+        latestSegmentationMask = results.segmentationMask || null;
+      });
+      selfieSegmenter = seg;
+      return seg;
+    }
+
+    function stopBackgroundProcessor() {
+      if (bgProcessorTimer) {
+        clearInterval(bgProcessorTimer);
+        bgProcessorTimer = null;
+      }
+      if (processedVideoTrack) {
+        try { processedVideoTrack.stop(); } catch (_) {}
+        processedVideoTrack = null;
+      }
+      latestSegmentationMask = null;
+    }
+
+    async function buildOutgoingVideoTrack() {
+      // 画面共有中なら画面共有トラックをそのまま使う
+      if (state.meetingScreenSharing && screenStream) {
+        const sTrack = screenStream.getVideoTracks()[0];
+        if (sTrack) return sTrack;
+      }
+
+      if (!rawCamStream) return null;
+      const rawTrack = rawCamStream.getVideoTracks()[0];
+      if (!rawTrack) return null;
+
+      if (state.meetingBgMode === "none") {
+        stopBackgroundProcessor();
+        return rawTrack;
+      }
+
+      // 背景変更モード（ぼかし / 仮想背景）
+      try {
+        state.meetingBgLoading = true;
+        render();
+        const seg = await ensureSelfieSegmenter();
+
+        if (!bgSourceVideo) {
+          bgSourceVideo = document.createElement("video");
+          bgSourceVideo.autoplay = true;
+          bgSourceVideo.muted = true;
+          bgSourceVideo.playsInline = true;
+        }
+        bgSourceVideo.srcObject = new MediaStream([rawTrack]);
+        await bgSourceVideo.play().catch(() => {});
+
+        const w = bgSourceVideo.videoWidth || 640;
+        const h = bgSourceVideo.videoHeight || 480;
+
+        if (!bgOutputCanvas) bgOutputCanvas = document.createElement("canvas");
+        bgOutputCanvas.width = w;
+        bgOutputCanvas.height = h;
+        const outCtx = bgOutputCanvas.getContext("2d");
+
+        if (!bgMaskCanvas) bgMaskCanvas = document.createElement("canvas");
+        bgMaskCanvas.width = w;
+        bgMaskCanvas.height = h;
+        const maskCtx = bgMaskCanvas.getContext("2d");
+
+        stopBackgroundProcessor();
+
+        let busy = false;
+        bgProcessorTimer = setInterval(async () => {
+          if (!bgSourceVideo || bgSourceVideo.readyState < 2) return;
+          if (!busy) {
+            busy = true;
+            try {
+              await seg.send({ image: bgSourceVideo });
+            } catch (_) {}
+            busy = false;
+          }
+
+          outCtx.save();
+          outCtx.clearRect(0, 0, w, h);
+
+          if (latestSegmentationMask) {
+            // 1. 人物部分だけを切り抜いて描画
+            outCtx.drawImage(latestSegmentationMask, 0, 0, w, h);
+            outCtx.globalCompositeOperation = "source-in";
+            outCtx.drawImage(bgSourceVideo, 0, 0, w, h);
+
+            // 2. 背後に選択した背景を描画
+            outCtx.globalCompositeOperation = "destination-over";
+            if (state.meetingBgMode === "blur-light" || state.meetingBgMode === "blur-strong") {
+              outCtx.filter = state.meetingBgMode === "blur-strong" ? "blur(16px)" : "blur(7px)";
+              outCtx.drawImage(bgSourceVideo, 0, 0, w, h);
+              outCtx.filter = "none";
+            } else {
+              drawVirtualBackgroundPattern(outCtx, w, h, state.meetingBgMode);
+            }
+          } else {
+            outCtx.drawImage(bgSourceVideo, 0, 0, w, h);
+          }
+          outCtx.restore();
+        }, 50);
+
+        const canvasStream = bgOutputCanvas.captureStream(20);
+        processedVideoTrack = canvasStream.getVideoTracks()[0];
+        state.meetingBgLoading = false;
+        render();
+        return processedVideoTrack;
+      } catch (err) {
+        state.meetingBgLoading = false;
+        state.meetingBgMode = "none";
+        showToast("背景変更の初期化に失敗したため通常カメラに戻しました：" + (err.message || err));
+        render();
+        return rawTrack;
+      }
+    }
+
+    async function replaceOutgoingVideoForAllPeers() {
+      const nextTrack = await buildOutgoingVideoTrack();
+      if (!nextTrack) return;
+      nextTrack.enabled = state.meetingScreenSharing ? true : state.meetingCamOn;
+
+      for (const pc of meetingPeerConnections.values()) {
+        const sender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
+        if (sender) {
+          await sender.replaceTrack(nextTrack).catch(() => {});
+        }
+      }
+      attachLocalPreviewVideo();
+    }
+
+    function attachLocalPreviewVideo() {
+      const localVideoEl = document.getElementById("meeting-local-video");
+      if (!localVideoEl) return;
+
+      let displayTrack = null;
+      if (state.meetingScreenSharing && screenStream) {
+        displayTrack = screenStream.getVideoTracks()[0] || null;
+      } else if (processedVideoTrack && state.meetingBgMode !== "none") {
+        displayTrack = processedVideoTrack;
+      } else if (rawCamStream) {
+        displayTrack = rawCamStream.getVideoTracks()[0] || null;
+      }
+
+      if (displayTrack) {
+        const currentStream = localVideoEl.srcObject;
+        const currentTrack = currentStream && currentStream.getVideoTracks()[0];
+        if (currentTrack !== displayTrack) {
+          localVideoEl.srcObject = new MediaStream([displayTrack]);
+        }
+        localVideoEl.play().catch(() => {});
+      } else {
+        localVideoEl.srcObject = null;
+      }
+    }
+
+    function attachRemoteVideos() {
+      for (const [remotePeerId, stream] of meetingRemoteStreams.entries()) {
+        const vidEl = document.getElementById(`remote-video-${remotePeerId}`);
+        if (vidEl && vidEl.srcObject !== stream) {
+          vidEl.srcObject = stream;
+          vidEl.play().catch(() => {});
+        }
+      }
+    }
+
+    async function syncMyParticipantPresence() {
+      if (!state.activeMeetingId || !db) return;
+      try {
+        await setDoc(
+          doc(db, "meetings", state.activeMeetingId, "participants", myMeetingPeerId),
+          {
+            peerId: myMeetingPeerId,
+            name: myDisplayName(),
+            email: myEmailLower(),
+            micOn: state.meetingMicOn,
+            camOn: state.meetingCamOn,
+            screenSharing: state.meetingScreenSharing,
+            updatedAt: Date.now()
+          },
+          { merge: true }
+        );
+      } catch (_) {}
+    }
+
+    async function createMeetingPeerConnection(meetingId, remotePeer) {
+      const remotePeerId = remotePeer.peerId;
+      if (meetingPeerConnections.has(remotePeerId)) {
+        return meetingPeerConnections.get(remotePeerId);
+      }
+
+      const pc = new RTCPeerConnection(RTC_SERVERS);
+      meetingPeerConnections.set(remotePeerId, pc);
+
+      // 自分の音声・映像トラックを追加
+      if (rawMicStream) {
+        rawMicStream.getAudioTracks().forEach((t) => {
+          t.enabled = state.meetingMicOn;
+          pc.addTrack(t, rawMicStream);
+        });
+      }
+      const outVideoTrack = await buildOutgoingVideoTrack();
+      if (outVideoTrack) {
+        outVideoTrack.enabled = state.meetingScreenSharing ? true : state.meetingCamOn;
+        pc.addTrack(outVideoTrack, new MediaStream([outVideoTrack]));
+      }
+
+      const remoteStream = new MediaStream();
+      meetingRemoteStreams.set(remotePeerId, remoteStream);
+
+      pc.ontrack = (event) => {
+        if (event.streams && event.streams[0]) {
+          event.streams[0].getTracks().forEach((t) => {
+            if (!remoteStream.getTracks().some((x) => x.id === t.id)) {
+              remoteStream.addTrack(t);
+            }
+          });
+        } else if (event.track) {
+          remoteStream.addTrack(event.track);
+        }
+        render();
+      };
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          addDoc(collection(db, "meetings", meetingId, "signals"), {
+            from: myMeetingPeerId,
+            to: remotePeerId,
+            type: "candidate",
+            candidate: event.candidate.toJSON(),
+            createdAt: Date.now()
+          }).catch(() => {});
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+          meetingPeerConnections.delete(remotePeerId);
+          meetingRemoteStreams.delete(remotePeerId);
+          render();
+        }
+      };
+
+      return pc;
+    }
+
+    async function joinOnlineMeeting(meetingId) {
+      const mSnap = await getDoc(doc(db, "meetings", meetingId));
+      if (!mSnap.exists()) {
+        showToast("指定された会議が見つかりません。");
+        return;
+      }
+
+      await leaveOnlineMeeting(false);
+
+      // カメラ・マイク取得（片方だけでも入室できるよう個別フォールバック）
+      try {
+        rawMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      } catch (_) {
+        rawMicStream = null;
+        state.meetingMicOn = false;
+      }
+
+      try {
+        rawCamStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+      } catch (_) {
+        rawCamStream = null;
+        state.meetingCamOn = false;
+      }
+
+      if (rawMicStream) {
+        rawMicStream.getAudioTracks().forEach((t) => { t.enabled = state.meetingMicOn; });
+      }
+      if (rawCamStream) {
+        rawCamStream.getVideoTracks().forEach((t) => { t.enabled = state.meetingCamOn; });
+      }
+
+      state.activeMeetingId = meetingId;
+      state.appMode = "meeting-room";
+      state.meetingChatOpen = false;
+      state.meetingScreenSharing = false;
+      syncRingtone();
+
+      await syncMyParticipantPresence();
+
+      // チャット購読
+      const chatQ = query(collection(db, "meetings", meetingId, "chat"), orderBy("createdAt", "asc"));
+      unsubMeetingChat = onSnapshot(chatQ, (snap) => {
+        state.meetingChatMessages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        render();
+      });
+
+      // シグナリング（Offer / Answer / ICE Candidate）購読
+      unsubMeetingSignals = onSnapshot(collection(db, "meetings", meetingId, "signals"), (snap) => {
+        snap.docChanges().forEach(async (change) => {
+          if (change.type !== "added") return;
+          const sig = change.doc.data();
+          if (sig.to !== myMeetingPeerId) return;
+
+          // 処理後にドキュメント削除してクリーンに保つ
+          deleteDoc(change.doc.ref).catch(() => {});
+
+          try {
+            if (sig.type === "offer") {
+              const pc = await createMeetingPeerConnection(meetingId, { peerId: sig.from });
+              await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+              const answer = await pc.createAnswer();
+              await pc.setLocalDescription(answer);
+              await addDoc(collection(db, "meetings", meetingId, "signals"), {
+                from: myMeetingPeerId,
+                to: sig.from,
+                type: "answer",
+                sdp: { type: answer.type, sdp: answer.sdp },
+                createdAt: Date.now()
+              });
+            } else if (sig.type === "answer") {
+              const pc = meetingPeerConnections.get(sig.from);
+              if (pc && !pc.currentRemoteDescription) {
+                await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+              }
+            } else if (sig.type === "candidate") {
+              const pc = meetingPeerConnections.get(sig.from);
+              if (pc && sig.candidate) {
+                await pc.addIceCandidate(new RTCIceCandidate(sig.candidate)).catch(() => {});
+              }
+            }
+          } catch (_) {}
+        });
+      });
+
+      // 参加者リスト購読（辞書順でIDが大きい側がOfferを発行して衝突防止）
+      unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "participants"), async (snap) => {
+        const now = Date.now();
+        const all = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((p) => now - (p.updatedAt || 0) < 3600000);
+
+        const remotes = all.filter((p) => p.peerId !== myMeetingPeerId);
+        state.meetingRemotePeers = remotes;
+
+        // 退出したピアのクリーンアップ
+        const activeRemoteIds = new Set(remotes.map((r) => r.peerId));
+        for (const [oldId, oldPc] of meetingPeerConnections.entries()) {
+          if (!activeRemoteIds.has(oldId)) {
+            try { oldPc.close(); } catch (_) {}
+            meetingPeerConnections.delete(oldId);
+            meetingRemoteStreams.delete(oldId);
+          }
+        }
+
+        // 新規参加ピアへ接続
+        for (const remote of remotes) {
+          if (!meetingPeerConnections.has(remote.peerId) && myMeetingPeerId > remote.peerId) {
+            const pc = await createMeetingPeerConnection(meetingId, remote);
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            await addDoc(collection(db, "meetings", meetingId, "signals"), {
+              from: myMeetingPeerId,
+              to: remote.peerId,
+              type: "offer",
+              sdp: { type: offer.type, sdp: offer.sdp },
+              createdAt: Date.now()
+            });
+          }
+        }
+
+        render();
+      });
+
+      // URLの ?meeting= パラメータを整理
+      if (window.location.search.includes("meeting=")) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+      render();
+    }
+
+    async function leaveOnlineMeeting(returnToLobby = true) {
+      if (unsubMeetingParticipants) { unsubMeetingParticipants(); unsubMeetingParticipants = null; }
+      if (unsubMeetingChat) { unsubMeetingChat(); unsubMeetingChat = null; }
+      if (unsubMeetingSignals) { unsubMeetingSignals(); unsubMeetingSignals = null; }
+
+      if (state.activeMeetingId && db) {
+        try {
+          await deleteDoc(doc(db, "meetings", state.activeMeetingId, "participants", myMeetingPeerId));
+        } catch (_) {}
+      }
+
+      for (const pc of meetingPeerConnections.values()) {
+        try { pc.close(); } catch (_) {}
+      }
+      meetingPeerConnections.clear();
+      meetingRemoteStreams.clear();
+
+      stopBackgroundProcessor();
+
+      if (screenStream) {
+        screenStream.getTracks().forEach((t) => t.stop());
+        screenStream = null;
+      }
+      if (rawCamStream) {
+        rawCamStream.getTracks().forEach((t) => t.stop());
+        rawCamStream = null;
+      }
+      if (rawMicStream) {
+        rawMicStream.getTracks().forEach((t) => t.stop());
+        rawMicStream = null;
+      }
+
+      state.activeMeetingId = null;
+      state.meetingRemotePeers = [];
+      state.meetingChatMessages = [];
+      state.meetingScreenSharing = false;
+      state.meetingBgMode = "none";
+
+      if (returnToLobby) {
+        state.appMode = "meeting-lobby";
+        syncRingtone();
+        render();
+      }
+    }
+
+    async function toggleMeetingScreenShare() {
+      if (state.meetingScreenSharing) {
+        if (screenStream) {
+          screenStream.getTracks().forEach((t) => t.stop());
+          screenStream = null;
+        }
+        state.meetingScreenSharing = false;
+        await replaceOutgoingVideoForAllPeers();
+        await syncMyParticipantPresence();
+        showToast("画面共有を停止しました。");
+        render();
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        showToast("お使いのブラウザ・端末は画面共有の発信に対応していません（閲覧は可能です）。");
+        return;
+      }
+
+      try {
+        screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+        const track = screenStream.getVideoTracks()[0];
+        if (track) {
+          track.onended = async () => {
+            screenStream = null;
+            state.meetingScreenSharing = false;
+            await replaceOutgoingVideoForAllPeers();
+            await syncMyParticipantPresence();
+            render();
+          };
+        }
+        state.meetingScreenSharing = true;
+        await replaceOutgoingVideoForAllPeers();
+        await syncMyParticipantPresence();
+        showToast("画面共有を開始しました。");
+        render();
+      } catch (err) {
+        showToast("画面共有がキャンセルされたか開始できませんでした。");
+      }
+    }
+
+    // ==========================================
+    // 既存機能：画像圧縮・1対1音声通話・Firestore同期
+    // ==========================================
     function compressImageFile(file, maxEdge = 960, quality = 0.78) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1527,6 +2278,8 @@
       if (unsubAllowedMembers) { unsubAllowedMembers(); unsubAllowedMembers = null; }
       if (unsubActiveMessages) { unsubActiveMessages(); unsubActiveMessages = null; }
       if (unsubCalls) { unsubCalls(); unsubCalls = null; }
+      if (unsubMeetings) { unsubMeetings(); unsubMeetings = null; }
+      if (unsubMeetingGroups) { unsubMeetingGroups(); unsubMeetingGroups = null; }
       if (ringtoneTimer) { clearInterval(ringtoneTimer); ringtoneTimer = null; }
     }
 
@@ -1581,7 +2334,7 @@
           senderEmail: myEmailLower(),
           time: nowStr,
           createdAt: nowTs,
-          text: "絆トークを開始しました！上部の「👥 招待」から仲間のメールアドレスを追加できます。",
+          text: "絆トークを開始しました！上部の「📹 会議」から時間制限なしのオンライン会議も開けます。",
           photo: null,
           photoDataUrl: null,
           stamp: { emoji: "🎉", caption: "スタート！", bgColor: "#dcfce7" }
@@ -1652,6 +2405,41 @@
 
         state.incomingCall = ringingList.length && !activeCallId ? ringingList[0] : null;
         syncRingtone();
+        render();
+      });
+
+      // オンライン会議一覧の同期（自分が作成者または招待された会議のみ表示）
+      unsubMeetings = onSnapshot(collection(db, "meetings"), (snap) => {
+        const meEmail = myEmailLower();
+        state.meetings = snap.docs
+          .map((d) => ({ id: d.id, invitedEmails: [], invitedMembers: [], ...d.data() }))
+          .filter((m) => {
+            if (m.hostEmail === meEmail) return true;
+            if (Array.isArray(m.invitedEmails) && m.invitedEmails.includes(meEmail)) return true;
+            if (state.pendingDeepLinkMeetingId && m.id === state.pendingDeepLinkMeetingId) return true;
+            return false;
+          })
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        // 招待URL（?meeting=xxx）からの自動入室処理
+        if (state.pendingDeepLinkMeetingId) {
+          const targetId = state.pendingDeepLinkMeetingId;
+          state.pendingDeepLinkMeetingId = "";
+          if (state.meetings.some((m) => m.id === targetId)) {
+            joinOnlineMeeting(targetId);
+            return;
+          }
+        }
+        render();
+      });
+
+      // 会議用保存グループの同期
+      unsubMeetingGroups = onSnapshot(collection(db, "meetingGroups"), (snap) => {
+        const meEmail = myEmailLower();
+        state.meetingGroups = snap.docs
+          .map((d) => ({ id: d.id, members: [], ...d.data() }))
+          .filter((g) => !g.ownerEmail || g.ownerEmail === meEmail)
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         render();
       });
     }
@@ -1740,7 +2528,7 @@
 
     function renderFontBar() {
       return `
-        <div class="font-bar">
+        <div class="font-bar" style="color:#0f172a;">
           <span><strong>🔤 文字サイズ：</strong></span>
           <div class="row-gap">
             ${FONT_SCALES.map((f) => `
@@ -1757,6 +2545,12 @@
       const root = document.getElementById("app");
       if (!root) return;
 
+      if (state.appMode === "meeting-room") {
+        root.classList.add("wide-meeting");
+      } else {
+        root.classList.remove("wide-meeting");
+      }
+
       if (!state.configReady) {
         root.innerHTML = renderConfigGuideScreen();
         renderToastIfNeeded(root);
@@ -1767,8 +2561,8 @@
         root.innerHTML = `
           <header class="app-header">
             <div class="brand">
-              <div class="brand-badge">本気モード</div>
-              <div class="brand-title">絆トーク PWA（Ver23）</div>
+              <div class="brand-badge">Ver24</div>
+              <div class="brand-title">絆トーク＆オンライン会議</div>
             </div>
           </header>
           <main class="content">
@@ -1784,6 +2578,30 @@
       if (!state.user) {
         root.innerHTML = renderLoginScreen();
         bindLoginEvents();
+        renderToastIfNeeded(root);
+        return;
+      }
+
+      // モード別レンダリング
+      if (state.appMode === "meeting-room") {
+        root.innerHTML = renderMeetingRoomScreen();
+        bindMainEvents(null);
+        attachLocalPreviewVideo();
+        attachRemoteVideos();
+        renderToastIfNeeded(root);
+        return;
+      }
+
+      if (state.appMode === "meeting-lobby") {
+        root.innerHTML = `
+          ${renderMeetingLobbyHeader()}
+          <main class="content">
+            ${renderFontBar()}
+            ${renderMeetingLobbyScreen()}
+          </main>
+          ${state.modal ? renderModal(state.modal) : ""}
+        `;
+        bindMainEvents(null);
         renderToastIfNeeded(root);
         return;
       }
@@ -1835,9 +2653,9 @@
       return `
         <header class="app-header">
           <div class="brand">
-            <div class="brand-badge">Ver23</div>
+            <div class="brand-badge">Ver24</div>
             <div>
-              <div class="brand-title">絆トーク PWA（本気モード）</div>
+              <div class="brand-title">絆トーク＆オンライン会議</div>
               <div class="brand-sub">Firebase 接続設定ガイド</div>
             </div>
           </div>
@@ -1855,10 +2673,10 @@
       return `
         <header class="app-header">
           <div class="brand">
-            <div class="brand-badge">本気モード</div>
+            <div class="brand-badge">招待制</div>
             <div>
-              <div class="brand-title">絆トーク PWA（Ver23）</div>
-              <div class="brand-sub">招待制・クラウドリアルタイム同期</div>
+              <div class="brand-title">絆トーク＆オンライン会議</div>
+              <div class="brand-sub">時間制限なし・クローズド接続</div>
             </div>
           </div>
         </header>
@@ -1917,6 +2735,7 @@
             </div>
             <div class="header-actions">
               ${activeRoom.type === "direct" ? `<button class="ghost-light" data-action="open-call">📞 通話</button>` : ""}
+              <button class="ghost-light" data-action="switch-to-meeting-lobby">📹 会議</button>
               <button class="ghost-light" data-action="logout-app">ログアウト</button>
             </div>
           </header>
@@ -1933,6 +2752,7 @@
             </div>
           </div>
           <div class="header-actions">
+            <button class="ghost-light" style="background:#0f766e; border-color:#5eead4;" data-action="switch-to-meeting-lobby">📹 会議</button>
             <button class="ghost-light" data-action="open-invite-modal">👥 招待</button>
             <button class="ghost-light" data-action="open-bulk-cc">✉️ 一斉</button>
             <button class="ghost-light" data-action="logout-app">退出</button>
@@ -1941,6 +2761,210 @@
       `;
     }
 
+    // ==========================================
+    // オンライン会議ロビー＆会議室画面の描画
+    // ==========================================
+    function renderMeetingLobbyHeader() {
+      return `
+        <header class="app-header">
+          <div class="brand">
+            <button class="ghost-light" data-action="switch-to-talk-mode">← 絆トークへ戻る</button>
+            <div style="min-width:0;">
+              <div class="brand-title">📹 オンライン会議（時間制限なし）</div>
+              <div class="brand-sub">招待制クローズド会議・グループ招待対応</div>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button class="ghost-light" data-action="open-meeting-groups-modal">👥 会議グループ</button>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderMeetingLobbyScreen() {
+      return `
+        <div class="card stack">
+          <div class="section-top">
+            <div>
+              <h2 class="section-heading">📹 新しいオンライン会議を作成</h2>
+              <p class="muted" style="margin:3px 0 0;">
+                Google連絡先や保存済みグループから招待相手を選び、招待メールを送信して会議を始めます。
+              </p>
+            </div>
+          </div>
+          <button class="primary" style="padding:12px;" data-action="open-create-meeting-modal">
+            ＋ 会議を作成して招待メールを送る
+          </button>
+        </div>
+
+        <div class="card stack">
+          <div class="section-top">
+            <h3 class="section-heading">
+              <span>開催中・招待済みの会議一覧</span>
+              <span class="pill-count">${state.meetings.length}件</span>
+            </h3>
+            <button class="small" data-action="open-meeting-groups-modal">📂 保存グループ（${state.meetingGroups.length}）</button>
+          </div>
+
+          ${state.meetings.length ? `
+            <div class="stack">
+              ${state.meetings.map((m) => {
+                const isHost = m.hostEmail === myEmailLower();
+                const memberNames = (m.invitedMembers || []).map((x) => x.name).join("、");
+                return `
+                  <div class="card-soft stack">
+                    <div class="section-top">
+                      <div>
+                        <div style="font-weight:700; font-size:1rem;">📹 ${escapeHtml(m.title)}</div>
+                        <div class="muted" style="font-size:0.75rem;">
+                          主催：${escapeHtml(m.hostName || "メンバー")} ／ 招待者：${escapeHtml(memberNames || "自分のみ")}
+                        </div>
+                      </div>
+                      ${isHost ? `<span class="tag group">主催</span>` : `<span class="tag">招待済み</span>`}
+                    </div>
+                    <div class="row-gap">
+                      <button class="accent" style="flex:1;" data-action="join-meeting-by-id" data-meeting-id="${escapeHtml(m.id)}">
+                        🚀 この会議に入室する
+                      </button>
+                      <button class="small" data-action="reinvite-meeting-by-id" data-meeting-id="${escapeHtml(m.id)}">
+                        ✉️ 招待メール再送
+                      </button>
+                      ${isHost ? `
+                        <button class="small danger" data-action="delete-meeting-by-id" data-meeting-id="${escapeHtml(m.id)}">
+                          🗑️
+                        </button>
+                      ` : ""}
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          ` : `
+            <div class="card-soft" style="text-align:center;">
+              <p class="muted" style="margin:0;">まだ会議がありません。「＋ 会議を作成して招待メールを送る」から作成できます。</p>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderMeetingRoomScreen() {
+      const meeting = state.meetings.find((m) => m.id === state.activeMeetingId) || {
+        id: state.activeMeetingId,
+        title: "オンライン会議",
+        invitedMembers: []
+      };
+      const totalCount = 1 + state.meetingRemotePeers.length;
+
+      return `
+        <header class="app-header">
+          <div class="brand">
+            <div class="brand-badge">時間無制限</div>
+            <div style="min-width:0;">
+              <div class="brand-title">📹 ${escapeHtml(meeting.title)}</div>
+              <div class="brand-sub">参加者 ${totalCount}人（招待者限定・暗号化P2P接続）</div>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button class="ghost-light" data-action="copy-active-meeting-link">🔗 招待URLコピー</button>
+          </div>
+        </header>
+
+        <main class="content">
+          <div class="meeting-stage ${state.meetingChatOpen ? "with-chat" : ""}">
+            <div class="video-grid">
+              <!-- 自分の映像タイル -->
+              <div class="video-tile">
+                <video id="meeting-local-video" autoplay muted playsinline class="${state.meetingScreenSharing ? "" : "mirror"}"></video>
+                ${(!state.meetingCamOn && !state.meetingScreenSharing) ? `
+                  <div class="video-cam-off-overlay">
+                    <div style="font-size:36px;">👤</div>
+                    <div>${escapeHtml(myDisplayName())}（カメラオフ）</div>
+                  </div>
+                ` : ""}
+                <div class="video-badge">
+                  <span>${escapeHtml(myDisplayName())}（自分）</span>
+                  <span>${state.meetingMicOn ? "🎙️" : "🔇"}</span>
+                  ${state.meetingScreenSharing ? `<span>🖥️共有中</span>` : ""}
+                  ${state.meetingBgMode !== "none" && !state.meetingScreenSharing ? `<span>🪄背景変更</span>` : ""}
+                </div>
+              </div>
+
+              <!-- リモート参加者の映像タイル -->
+              ${state.meetingRemotePeers.map((peer) => `
+                <div class="video-tile">
+                  <video id="remote-video-${escapeHtml(peer.peerId)}" autoplay playsinline></video>
+                  ${(!peer.camOn && !peer.screenSharing) ? `
+                    <div class="video-cam-off-overlay">
+                      <div style="font-size:36px;">👤</div>
+                      <div>${escapeHtml(peer.name || "参加者")}（カメラオフ）</div>
+                    </div>
+                  ` : ""}
+                  <div class="video-badge">
+                    <span>${escapeHtml(peer.name || "参加者")}</span>
+                    <span>${peer.micOn ? "🎙️" : "🔇"}</span>
+                    ${peer.screenSharing ? `<span>🖥️画面共有</span>` : ""}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+
+            ${state.meetingChatOpen ? `
+              <div class="meeting-chat-panel">
+                <div class="section-top">
+                  <strong>💬 会議内チャット</strong>
+                  <button class="small" data-action="toggle-meeting-chat">閉じる</button>
+                </div>
+                <div class="message-list" style="flex:1; max-height:46vh;">
+                  ${state.meetingChatMessages.length ? state.meetingChatMessages.map((c) => {
+                    const isMe = c.senderEmail === myEmailLower();
+                    return `
+                      <div class="msg-bubble ${isMe ? "me" : ""}" style="max-width:92%;">
+                        <div class="msg-sender">${escapeHtml(c.sender)}・${escapeHtml(c.time || "")}</div>
+                        <div style="white-space:pre-wrap; word-break:break-word;">${escapeHtml(c.text)}</div>
+                      </div>
+                    `;
+                  }).join("") : `
+                    <div class="muted" style="text-align:center; padding:16px 0;">まだメッセージはありません</div>
+                  `}
+                </div>
+                <div class="row-gap">
+                  <input id="meeting-chat-input" type="text" value="${escapeHtml(state.meetingChatDraft)}" placeholder="メッセージを入力..." style="flex:1;" />
+                  <button class="primary small" data-action="send-meeting-chat">送信</button>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+
+          <!-- 下部操作バー -->
+          <div class="meeting-controls">
+            <button type="button" class="${state.meetingMicOn ? "active-on" : "muted-off"}" data-action="toggle-meeting-mic">
+              ${state.meetingMicOn ? "🎙️ マイクON" : "🔇 マイクOFF"}
+            </button>
+            <button type="button" class="${state.meetingCamOn ? "active-on" : "muted-off"}" data-action="toggle-meeting-cam">
+              ${state.meetingCamOn ? "📷 カメラON" : "🚫 カメラOFF"}
+            </button>
+            <button type="button" class="${state.meetingScreenSharing ? "active-on" : ""}" data-action="toggle-meeting-screenshare">
+              ${state.meetingScreenSharing ? "🖥️ 共有停止" : "🖥️ 画面共有"}
+            </button>
+            <button type="button" class="${state.meetingBgMode !== "none" ? "active-on" : ""}" data-action="open-meeting-bg-modal">
+              🪄 背景変更
+            </button>
+            <button type="button" class="${state.meetingChatOpen ? "active-on" : ""}" data-action="toggle-meeting-chat">
+              💬 チャット（${state.meetingChatMessages.length}）
+            </button>
+            <button type="button" class="leave-btn" data-action="leave-meeting-room">
+              🚪 退出する
+            </button>
+          </div>
+        </main>
+        ${state.modal ? renderModal(state.modal) : ""}
+      `;
+    }
+
+    // ==========================================
+    // 既存「絆トーク」メイン画面の描画
+    // ==========================================
     function renderMainList() {
       const filtered = getFilteredRooms();
       const headingLabel =
@@ -2382,7 +3406,192 @@
       `;
     }
 
+    // ==========================================
+    // モーダル描画（会議作成・背景変更・招待など）
+    // ==========================================
     function renderModal(modal) {
+      // 1. 新規オンライン会議作成＋連絡先・グループ招待モーダル
+      if (modal.type === "create-meeting") {
+        const pendingList = Array.isArray(modal.pendingInvites) ? modal.pendingInvites : [];
+        const saveAsGroup = modal.saveAsGroup !== false;
+        const createdMeeting = modal.createdMeeting || null;
+        const createdInvited = modal.createdInvited || [];
+
+        return `
+          <div class="modal-backdrop" data-modal-backdrop="true">
+            <div class="modal-panel" onclick="event.stopPropagation()">
+              <div class="section-top">
+                <h3 class="section-heading">📹 オンライン会議の作成・招待</h3>
+                <button class="small" data-action="close-modal">閉じる</button>
+              </div>
+
+              ${createdMeeting ? `
+                <div class="card-soft stack" style="border:2px solid var(--accent); background:var(--accent-soft);">
+                  <div style="font-weight:700; color:#115e59;">
+                    ✅ 会議「${escapeHtml(createdMeeting.title)}」を作成しました！
+                  </div>
+                  <div class="muted" style="font-size:0.76rem; color:#115e59;">
+                    招待者 ${createdInvited.length}人を許可リストへ登録しました。下のボタンからGmail招待メールの送信と入室ができます。
+                  </div>
+                  <div class="row-gap">
+                    ${createdInvited.length ? `
+                      <a
+                        href="${escapeHtml(buildMeetingGmailComposeUrl(createdMeeting, createdInvited))}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style="flex:1; display:inline-block; text-align:center; text-decoration:none; background:var(--accent); color:#fff; border:1px solid var(--accent); border-radius:10px; padding:9px 12px; font-size:0.84rem; font-weight:700;"
+                      >
+                        ✉️ Gmailで招待メール送信（${createdInvited.length}人）
+                      </a>
+                    ` : ""}
+                    <button type="button" class="primary" style="flex:1;" data-action="join-meeting-by-id" data-meeting-id="${escapeHtml(createdMeeting.id)}">
+                      🚀 すぐに入室する
+                    </button>
+                  </div>
+                </div>
+              ` : `
+                <div class="stack">
+                  <label style="font-size:0.82rem; font-weight:700;">会議名</label>
+                  <input id="meeting-title-input" type="text" value="${escapeHtml(modal.draftTitle || "")}" placeholder="例：定例オンライン打ち合わせ / 探鳥計画会議" />
+                </div>
+
+                ${state.meetingGroups.length ? `
+                  <div class="card-soft stack">
+                    <div style="font-weight:700; font-size:0.8rem;">📂 保存済みグループから一括追加</div>
+                    <div class="row-gap">
+                      ${state.meetingGroups.map((g) => `
+                        <button type="button" class="small" data-action="apply-meeting-group-to-draft" data-group-id="${escapeHtml(g.id)}">
+                          ＋ ${escapeHtml(g.name)}（${(g.members || []).length}人）
+                        </button>
+                      `).join("")}
+                    </div>
+                  </div>
+                ` : ""}
+
+                <div class="card-soft stack">
+                  <div class="section-top">
+                    <div style="font-weight:700; font-size:0.82rem;">🔍 Gmail連絡先から招待相手を選ぶ（複数可）</div>
+                    ${state.cachedContacts.length
+                      ? `<span class="tag">連絡先 ${state.cachedContacts.length}件</span>`
+                      : `<button type="button" class="small accent" data-action="load-google-contacts" ${modal.contactsLoading ? "disabled" : ""}>${modal.contactsLoading ? "読込中..." : "📥 連絡先連携"}</button>`
+                    }
+                  </div>
+                  ${modal.contactsError ? `<div class="error-banner">${escapeHtml(modal.contactsError)}</div>` : ""}
+                  <input id="meeting-invite-name" type="text" value="${escapeHtml(modal.draftInviteName || "")}" placeholder="名前を入力して候補から追加（例：佐藤）" />
+                  <div id="meeting-contact-suggestions"></div>
+                  <div class="row-gap">
+                    <input id="meeting-invite-email" type="email" value="${escapeHtml(modal.draftInviteEmail || "")}" placeholder="メールアドレス手入力も可" style="flex:1;" />
+                    <button type="button" class="small accent" data-action="stage-meeting-invite">＋ 追加</button>
+                  </div>
+
+                  ${pendingList.length ? `
+                    <div class="stack" style="background:#fff; border:1px solid var(--primary); border-radius:10px; padding:8px;">
+                      <div class="section-top">
+                        <strong style="font-size:0.78rem; color:var(--primary);">招待予定メンバー（${pendingList.length}人）</strong>
+                        <button type="button" class="small" data-action="clear-meeting-staged">クリア</button>
+                      </div>
+                      <div class="stack" style="gap:5px; max-height:130px; overflow-y:auto;">
+                        ${pendingList.map((p, idx) => `
+                          <div class="section-top" style="background:var(--surface-alt); padding:5px 8px; border-radius:7px;">
+                            <span style="font-size:0.78rem;"><strong>${escapeHtml(p.name)}</strong>（${escapeHtml(p.email)}）</span>
+                            <button type="button" class="small danger" data-remove-meeting-staged="${idx}">外す</button>
+                          </div>
+                        `).join("")}
+                      </div>
+
+                      <label class="check-row" style="padding:7px 9px; margin-top:4px;">
+                        <input id="meeting-save-group-check" type="checkbox" ${saveAsGroup ? "checked" : ""} />
+                        <span style="font-size:0.8rem; font-weight:700;">次回用にこのメンバーをグループ保存する</span>
+                      </label>
+                      ${saveAsGroup ? `
+                        <input id="meeting-new-group-name" type="text" value="${escapeHtml(modal.draftGroupName || "")}" placeholder="保存するグループ名（例：定例メンバー）" />
+                      ` : ""}
+                    </div>
+                  ` : ""}
+                </div>
+
+                <button type="button" class="primary" data-action="execute-create-meeting">
+                  🚀 会議を作成して招待メールを準備する
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }
+
+      // 2. 保存済み会議グループ管理モーダル
+      if (modal.type === "meeting-groups") {
+        return `
+          <div class="modal-backdrop" data-modal-backdrop="true">
+            <div class="modal-panel" onclick="event.stopPropagation()">
+              <div class="section-top">
+                <h3 class="section-heading">📂 保存済み会議グループ</h3>
+                <button class="small" data-action="close-modal">閉じる</button>
+              </div>
+              <p class="muted" style="margin:0;">
+                保存したグループを選んで、次回からすぐに全員宛ての会議を作成・招待できます。
+              </p>
+              ${state.meetingGroups.length ? `
+                <div class="stack" style="max-height:300px; overflow-y:auto;">
+                  ${state.meetingGroups.map((g) => `
+                    <div class="card-soft stack">
+                      <div class="section-top">
+                        <div>
+                          <strong>👥 ${escapeHtml(g.name)}</strong>
+                          <span class="muted">（${(g.members || []).length}人）</span>
+                        </div>
+                        <button type="button" class="small danger" data-action="delete-meeting-group" data-group-id="${escapeHtml(g.id)}">削除</button>
+                      </div>
+                      <div class="muted" style="font-size:0.75rem;">
+                        ${(g.members || []).map((m) => `${m.name}`).join("、")}
+                      </div>
+                      <button type="button" class="small primary" data-action="start-meeting-from-group" data-group-id="${escapeHtml(g.id)}">
+                        📹 このグループ宛ての会議を作成・招待
+                      </button>
+                    </div>
+                  `).join("")}
+                </div>
+              ` : `
+                <div class="card-soft" style="text-align:center;">
+                  <span class="muted">保存されたグループはまだありません。会議作成時に「グループ保存する」を選ぶと追加されます。</span>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }
+
+      // 3. 会議中の背景変更モーダル
+      if (modal.type === "meeting-bg") {
+        return `
+          <div class="modal-backdrop" data-modal-backdrop="true">
+            <div class="modal-panel" onclick="event.stopPropagation()">
+              <div class="section-top">
+                <h3 class="section-heading">🪄 自分の背景を変更（バーチャル背景）</h3>
+                <button class="small" data-action="close-modal">閉じる</button>
+              </div>
+              <p class="muted" style="margin:0;">
+                お部屋の様子を見られたくない場合は「ぼかし」や仮想背景を選べます。
+              </p>
+              <div class="bg-option-grid">
+                ${VIRTUAL_BG_MODES.map((bg) => `
+                  <button
+                    type="button"
+                    class="bg-option-btn ${state.meetingBgMode === bg.id ? "selected" : ""}"
+                    data-select-meeting-bg="${escapeHtml(bg.id)}"
+                  >
+                    <div style="font-size:22px; margin-bottom:4px;">${bg.icon}</div>
+                    <div>${escapeHtml(bg.label)}</div>
+                  </button>
+                `).join("")}
+              </div>
+              <button type="button" class="primary" data-action="close-modal">完了</button>
+            </div>
+          </div>
+        `;
+      }
+
+      // 以下、既存の絆トーク用モーダル群
       if (modal.type === "invite-members") {
         const meEmail = myEmailLower();
         const lastInvited = Array.isArray(modal.lastInvitedBatch) ? modal.lastInvitedBatch : [];
@@ -3112,6 +4321,156 @@
         });
       }
 
+      // 会議作成モーダル内の入力＆連絡先検索候補イベント
+      const meetingTitleInput = document.getElementById("meeting-title-input");
+      if (meetingTitleInput) {
+        meetingTitleInput.addEventListener("input", () => {
+          if (state.modal && state.modal.type === "create-meeting") {
+            state.modal.draftTitle = meetingTitleInput.value;
+          }
+        });
+      }
+
+      const meetingGroupCheck = document.getElementById("meeting-save-group-check");
+      if (meetingGroupCheck) {
+        meetingGroupCheck.addEventListener("change", () => {
+          if (state.modal && state.modal.type === "create-meeting") {
+            state.modal.saveAsGroup = meetingGroupCheck.checked;
+            render();
+          }
+        });
+      }
+
+      const meetingNewGroupName = document.getElementById("meeting-new-group-name");
+      if (meetingNewGroupName) {
+        meetingNewGroupName.addEventListener("input", () => {
+          if (state.modal && state.modal.type === "create-meeting") {
+            state.modal.draftGroupName = meetingNewGroupName.value;
+          }
+        });
+      }
+
+      function renderMeetingContactSuggestions() {
+        const box = document.getElementById("meeting-contact-suggestions");
+        const nameEl = document.getElementById("meeting-invite-name");
+        if (!box || !nameEl) return;
+
+        const keyword = nameEl.value.trim().toLowerCase();
+        if (!keyword) {
+          box.innerHTML = "";
+          return;
+        }
+        if (!state.cachedContacts.length) {
+          box.innerHTML = `<div class="muted" style="font-size:0.74rem;">※ 「📥 連絡先連携」を押すと名前から候補を検索できます。</div>`;
+          return;
+        }
+        const hits = state.cachedContacts
+          .filter((c) => (c.name || "").toLowerCase().includes(keyword) || (c.email || "").toLowerCase().includes(keyword))
+          .slice(0, 6);
+
+        if (!hits.length) {
+          box.innerHTML = `<div class="muted" style="font-size:0.74rem;">一致する連絡先はありません（右下の欄から直接追加できます）。</div>`;
+          return;
+        }
+
+        const pendingSet = new Set((state.modal && state.modal.pendingInvites ? state.modal.pendingInvites : []).map((p) => p.email));
+
+        box.innerHTML = `
+          <div class="stack" style="gap:5px; background:#fff; border:1px solid var(--border); border-radius:9px; padding:7px;">
+            ${hits.map((c) => {
+              const added = pendingSet.has(c.email);
+              return `
+                <button
+                  type="button"
+                  class="small ${added ? "accent" : ""}"
+                  style="display:flex; justify-content:space-between; width:100%;"
+                  data-pick-meeting-contact-email="${escapeHtml(c.email)}"
+                  data-pick-meeting-contact-name="${escapeHtml(c.name)}"
+                >
+                  <span>${added ? "✓ " : "＋ "}👤 ${escapeHtml(c.name)}</span>
+                  <span class="muted" style="font-size:0.72rem;">${escapeHtml(c.email)}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+
+        box.querySelectorAll("[data-pick-meeting-contact-email]").forEach((pickBtn) => {
+          pickBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            if (!state.modal || state.modal.type !== "create-meeting") return;
+            const pName = pickBtn.getAttribute("data-pick-meeting-contact-name") || "";
+            const pEmail = (pickBtn.getAttribute("data-pick-meeting-contact-email") || "").toLowerCase();
+            if (!Array.isArray(state.modal.pendingInvites)) state.modal.pendingInvites = [];
+            const idx = state.modal.pendingInvites.findIndex((p) => p.email === pEmail);
+            if (idx >= 0) {
+              state.modal.pendingInvites.splice(idx, 1);
+            } else {
+              state.modal.pendingInvites.push({ name: pName || pEmail.split("@")[0], email: pEmail });
+            }
+            state.modal.draftInviteName = "";
+            state.modal.draftInviteEmail = "";
+            render();
+            const nextInput = document.getElementById("meeting-invite-name");
+            if (nextInput) nextInput.focus();
+          });
+        });
+      }
+
+      const meetingInviteNameInput = document.getElementById("meeting-invite-name");
+      if (meetingInviteNameInput) {
+        meetingInviteNameInput.addEventListener("input", () => {
+          if (state.modal && state.modal.type === "create-meeting") {
+            state.modal.draftInviteName = meetingInviteNameInput.value;
+          }
+          renderMeetingContactSuggestions();
+        });
+        renderMeetingContactSuggestions();
+      }
+
+      const meetingInviteEmailInput = document.getElementById("meeting-invite-email");
+      if (meetingInviteEmailInput) {
+        meetingInviteEmailInput.addEventListener("input", () => {
+          if (state.modal && state.modal.type === "create-meeting") {
+            state.modal.draftInviteEmail = meetingInviteEmailInput.value;
+          }
+        });
+      }
+
+      document.querySelectorAll("[data-remove-meeting-staged]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          if (!state.modal || state.modal.type !== "create-meeting") return;
+          const idx = Number(btn.getAttribute("data-remove-meeting-staged"));
+          state.modal.pendingInvites.splice(idx, 1);
+          render();
+        });
+      });
+
+      document.querySelectorAll("[data-select-meeting-bg]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const nextMode = btn.getAttribute("data-select-meeting-bg");
+          state.meetingBgMode = nextMode;
+          render();
+          await replaceOutgoingVideoForAllPeers();
+        });
+      });
+
+      const meetingChatInput = document.getElementById("meeting-chat-input");
+      if (meetingChatInput) {
+        meetingChatInput.addEventListener("input", () => {
+          state.meetingChatDraft = meetingChatInput.value;
+        });
+        meetingChatInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            const sendBtn = document.querySelector('[data-action="send-meeting-chat"]');
+            if (sendBtn) sendBtn.click();
+          }
+        });
+      }
+
+      // 既存イベント類
       document.querySelectorAll("[data-top-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
           state.activeTopTab = btn.getAttribute("data-top-tab");
@@ -3320,22 +4679,9 @@
         });
       });
 
-      document.querySelectorAll("[data-google-contact-email]").forEach((cb) => {
-        cb.addEventListener("change", () => {
-          if (!state.modal || state.modal.type !== "invite-members") return;
-          const em = cb.getAttribute("data-google-contact-email");
-          const set = new Set(state.modal.selectedContactEmails || []);
-          if (cb.checked) set.add(em);
-          else set.delete(em);
-          state.modal.selectedContactEmails = Array.from(set);
-          render();
-        });
-      });
-
       function renderInviteSuggestions() {
         const box = document.getElementById("invite-contact-suggestions");
         const nameEl = document.getElementById("invite-member-name");
-        const emailEl = document.getElementById("invite-member-email");
         if (!box || !nameEl) return;
 
         const keyword = nameEl.value.trim().toLowerCase();
@@ -3347,7 +4693,7 @@
         if (!state.cachedContacts.length) {
           box.innerHTML = `
             <div class="muted" style="font-size:0.74rem; padding:4px 2px;">
-              ※ 上の「📥 Google連絡先を読み込む」を一度押すと、表示名から自動でアドレス候補を検索できます。
+              ※ 上の「📥 連絡先連携」を一度押すと、表示名から自動でアドレス候補を検索できます。
             </div>
           `;
           return;
@@ -3511,7 +4857,304 @@
       const meName = myDisplayName();
       const meEmail = myEmailLower();
 
+      // ==========================================
+      // オンライン会議関連アクション
+      // ==========================================
+      if (action === "switch-to-meeting-lobby") {
+        state.appMode = "meeting-lobby";
+        state.modal = null;
+        render();
+        return;
+      }
+
+      if (action === "switch-to-talk-mode") {
+        state.appMode = "talk";
+        state.modal = null;
+        syncRingtone();
+        render();
+        return;
+      }
+
+      if (action === "open-create-meeting-modal") {
+        state.modal = {
+          type: "create-meeting",
+          draftTitle: "",
+          draftInviteName: "",
+          draftInviteEmail: "",
+          pendingInvites: [],
+          saveAsGroup: true,
+          draftGroupName: "",
+          contactsLoading: false,
+          contactsError: ""
+        };
+        render();
+        if (!state.cachedContacts.length) {
+          await loadGoogleContactsIntoInviteModal();
+        }
+        return;
+      }
+
+      if (action === "open-meeting-groups-modal") {
+        state.modal = { type: "meeting-groups" };
+        render();
+        return;
+      }
+
+      if (action === "apply-meeting-group-to-draft") {
+        if (!state.modal || state.modal.type !== "create-meeting") return;
+        const gid = btn.getAttribute("data-group-id");
+        const grp = state.meetingGroups.find((g) => g.id === gid);
+        if (!grp) return;
+        if (!Array.isArray(state.modal.pendingInvites)) state.modal.pendingInvites = [];
+        for (const m of (grp.members || [])) {
+          if (m.email && !state.modal.pendingInvites.some((p) => p.email === m.email)) {
+            state.modal.pendingInvites.push({ name: m.name, email: m.email });
+          }
+        }
+        if (!state.modal.draftTitle) {
+          state.modal.draftTitle = `${grp.name} オンライン会議`;
+        }
+        state.modal.saveAsGroup = false;
+        render();
+        showToast(`グループ「${grp.name}」のメンバーを読み込みました。`);
+        return;
+      }
+
+      if (action === "start-meeting-from-group") {
+        const gid = btn.getAttribute("data-group-id");
+        const grp = state.meetingGroups.find((g) => g.id === gid);
+        if (!grp) return;
+        state.modal = {
+          type: "create-meeting",
+          draftTitle: `${grp.name} オンライン会議`,
+          draftInviteName: "",
+          draftInviteEmail: "",
+          pendingInvites: (grp.members || []).map((m) => ({ name: m.name, email: m.email })),
+          saveAsGroup: false,
+          draftGroupName: "",
+          contactsLoading: false,
+          contactsError: ""
+        };
+        render();
+        return;
+      }
+
+      if (action === "delete-meeting-group") {
+        const gid = btn.getAttribute("data-group-id");
+        try {
+          await deleteDoc(doc(db, "meetingGroups", gid));
+          showToast("会議グループを削除しました。");
+        } catch (err) {
+          showToast("削除エラー：" + err.message);
+        }
+        return;
+      }
+
+      if (action === "stage-meeting-invite") {
+        if (!state.modal || state.modal.type !== "create-meeting") return;
+        const nameEl = document.getElementById("meeting-invite-name");
+        const emailEl = document.getElementById("meeting-invite-email");
+        const name = (nameEl ? nameEl.value : "").trim();
+        const email = (emailEl ? emailEl.value : "").trim().toLowerCase();
+        if (!email) {
+          showToast("メールアドレスを入力するか、候補から選択してください。");
+          return;
+        }
+        if (!Array.isArray(state.modal.pendingInvites)) state.modal.pendingInvites = [];
+        const finalName = name || email.split("@")[0];
+        if (!state.modal.pendingInvites.some((p) => p.email === email)) {
+          state.modal.pendingInvites.push({ name: finalName, email });
+        }
+        state.modal.draftInviteName = "";
+        state.modal.draftInviteEmail = "";
+        render();
+        return;
+      }
+
+      if (action === "clear-meeting-staged") {
+        if (!state.modal || state.modal.type !== "create-meeting") return;
+        state.modal.pendingInvites = [];
+        render();
+        return;
+      }
+
+      if (action === "execute-create-meeting") {
+        if (!state.modal || state.modal.type !== "create-meeting") return;
+        const titleEl = document.getElementById("meeting-title-input");
+        const title = ((titleEl ? titleEl.value : state.modal.draftTitle) || "オンライン会議").trim();
+        const invitedList = [...(state.modal.pendingInvites || [])];
+        const saveAsGroup = Boolean(state.modal.saveAsGroup);
+        const groupNameEl = document.getElementById("meeting-new-group-name");
+        const groupName = ((groupNameEl ? groupNameEl.value : state.modal.draftGroupName) || `${title}グループ`).trim();
+
+        try {
+          const nowTs = Date.now();
+          // 招待者を許可リストにも自動登録（未登録の人が入室できるよう保証）
+          for (const inv of invitedList) {
+            await setDoc(
+              doc(db, "allowedMembers", inv.email),
+              {
+                name: inv.name,
+                active: true,
+                invitedBy: meEmail,
+                createdAt: nowTs
+              },
+              { merge: true }
+            );
+          }
+
+          // 次回用にグループ保存がオンの場合
+          if (saveAsGroup && invitedList.length > 0) {
+            await addDoc(collection(db, "meetingGroups"), {
+              name: groupName,
+              ownerEmail: meEmail,
+              members: invitedList,
+              createdAt: nowTs
+            });
+          }
+
+          const meetingRef = await addDoc(collection(db, "meetings"), {
+            title,
+            hostName: meName,
+            hostEmail: meEmail,
+            invitedMembers: invitedList,
+            invitedEmails: invitedList.map((i) => i.email),
+            createdAt: nowTs
+          });
+
+          const createdMeeting = { id: meetingRef.id, title };
+          state.modal.createdMeeting = createdMeeting;
+          state.modal.createdInvited = invitedList;
+          render();
+
+          if (invitedList.length > 0) {
+            openMeetingEmailComposer(createdMeeting, invitedList);
+          }
+          showToast(`会議「${title}」を作成しました！`);
+        } catch (err) {
+          showToast("会議の作成に失敗しました：" + err.message);
+        }
+        return;
+      }
+
+      if (action === "join-meeting-by-id") {
+        const mid = btn.getAttribute("data-meeting-id");
+        state.modal = null;
+        await joinOnlineMeeting(mid);
+        return;
+      }
+
+      if (action === "reinvite-meeting-by-id") {
+        const mid = btn.getAttribute("data-meeting-id");
+        const m = state.meetings.find((x) => x.id === mid);
+        if (!m) return;
+        const list = m.invitedMembers || [];
+        if (!list.length) {
+          showToast("招待メンバーが登録されていません。");
+          return;
+        }
+        openMeetingEmailComposer(m, list);
+        return;
+      }
+
+      if (action === "delete-meeting-by-id") {
+        const mid = btn.getAttribute("data-meeting-id");
+        try {
+          await deleteDoc(doc(db, "meetings", mid));
+          showToast("会議を削除しました。");
+        } catch (err) {
+          showToast("削除エラー：" + err.message);
+        }
+        return;
+      }
+
+      if (action === "copy-active-meeting-link") {
+        if (!state.activeMeetingId) return;
+        const url = `${window.location.origin}${window.location.pathname}?meeting=${encodeURIComponent(state.activeMeetingId)}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast("会議の招待URLをコピーしました！");
+        } catch (_) {
+          showToast(url);
+        }
+        return;
+      }
+
+      if (action === "toggle-meeting-mic") {
+        state.meetingMicOn = !state.meetingMicOn;
+        if (rawMicStream) {
+          rawMicStream.getAudioTracks().forEach((t) => { t.enabled = state.meetingMicOn; });
+        }
+        await syncMyParticipantPresence();
+        render();
+        return;
+      }
+
+      if (action === "toggle-meeting-cam") {
+        state.meetingCamOn = !state.meetingCamOn;
+        if (rawCamStream) {
+          rawCamStream.getVideoTracks().forEach((t) => { t.enabled = state.meetingCamOn; });
+        }
+        if (processedVideoTrack && !state.meetingScreenSharing) {
+          processedVideoTrack.enabled = state.meetingCamOn;
+        }
+        await syncMyParticipantPresence();
+        render();
+        return;
+      }
+
+      if (action === "toggle-meeting-screenshare") {
+        await toggleMeetingScreenShare();
+        return;
+      }
+
+      if (action === "open-meeting-bg-modal") {
+        if (state.meetingScreenSharing) {
+          showToast("画面共有中は背景変更できません。先に画面共有を停止してください。");
+          return;
+        }
+        state.modal = { type: "meeting-bg" };
+        render();
+        return;
+      }
+
+      if (action === "toggle-meeting-chat") {
+        state.meetingChatOpen = !state.meetingChatOpen;
+        render();
+        return;
+      }
+
+      if (action === "send-meeting-chat") {
+        const inputEl = document.getElementById("meeting-chat-input");
+        const text = ((inputEl ? inputEl.value : state.meetingChatDraft) || "").trim();
+        if (!text || !state.activeMeetingId) return;
+        try {
+          await addDoc(collection(db, "meetings", state.activeMeetingId, "chat"), {
+            sender: meName,
+            senderEmail: meEmail,
+            text,
+            time: formatNowTime(),
+            createdAt: Date.now()
+          });
+          state.meetingChatDraft = "";
+          render();
+        } catch (err) {
+          showToast("チャット送信エラー：" + err.message);
+        }
+        return;
+      }
+
+      if (action === "leave-meeting-room") {
+        await leaveOnlineMeeting(true);
+        showToast("オンライン会議から退出しました。");
+        return;
+      }
+
+      // ==========================================
+      // 既存「絆トーク」アクション
+      // ==========================================
       if (action === "logout-app") {
+        await leaveOnlineMeeting(false);
         await teardownCall(true);
         cleanupListeners();
         state.activeRoomId = null;
@@ -3652,7 +5295,6 @@
         let addedCount = 0;
 
         for (const line of tokens) {
-          // Support "Name <email@example.com>" or "Name, email@example.com" or "email@example.com"
           const angleMatch = line.match(/^(.*?)<([^<>\s]+@[^<>\s]+)>$/);
           if (angleMatch) {
             const parsedName = angleMatch[1].replace(/^["']|["']$/g, "").trim();
@@ -3730,13 +5372,6 @@
         return;
       }
 
-      if (action === "resend-last-invite-mail") {
-        if (!state.modal || state.modal.type !== "invite-members") return;
-        const list = state.modal.lastInvitedBatch || [];
-        openInviteEmailComposer(list);
-        return;
-      }
-
       if (action === "copy-last-invite-text") {
         if (!state.modal || state.modal.type !== "invite-members") return;
         const list = state.modal.lastInvitedBatch || [];
@@ -3752,55 +5387,8 @@
         return;
       }
 
-      if (action === "send-single-invite-mail") {
-        const email = (btn.getAttribute("data-member-email") || "").trim().toLowerCase();
-        const name = (btn.getAttribute("data-member-name") || "").trim() || email.split("@")[0];
-        if (!email) return;
-        openInviteEmailComposer([{ name, email }]);
-        return;
-      }
-
       if (action === "load-google-contacts") {
         await loadGoogleContactsIntoInviteModal();
-        return;
-      }
-
-      if (action === "google-contacts-select-all") {
-        if (!state.modal || state.modal.type !== "invite-members") return;
-        state.modal.selectedContactEmails = (state.modal.contactsList || []).map((c) => c.email);
-        render();
-        return;
-      }
-
-      if (action === "google-contacts-clear") {
-        if (!state.modal || state.modal.type !== "invite-members") return;
-        state.modal.selectedContactEmails = [];
-        render();
-        return;
-      }
-
-      if (action === "add-selected-google-contacts") {
-        if (!state.modal || state.modal.type !== "invite-members") return;
-        const selectedSet = new Set(state.modal.selectedContactEmails || []);
-        const targets = (state.modal.contactsList || []).filter((c) => selectedSet.has(c.email));
-        if (!targets.length) {
-          showToast("追加する連絡先を1人以上選択してください。");
-          return;
-        }
-        try {
-          const nowTs = Date.now();
-          for (const item of targets) {
-            await setDoc(doc(db, "allowedMembers", item.email), {
-              name: item.name,
-              active: true,
-              invitedBy: meEmail,
-              createdAt: nowTs
-            });
-          }
-          showToast(`Google連絡先から${targets.length}人を許可リストに追加しました。`);
-        } catch (err) {
-          showToast("追加エラー：" + err.message);
-        }
         return;
       }
 
@@ -4510,19 +6098,15 @@
               photoDataUrl: null,
               stamp: null
             });
-            const ccRoomObj = state.rooms.find((r) => r.id === rid);
-            const ccParticipants = Array.from(
-              new Set([...(ccRoomObj && Array.isArray(ccRoomObj.participantEmails) ? ccRoomObj.participantEmails : []), meEmail].filter(Boolean))
-            );
             await updateDoc(doc(db, "rooms", rid), {
               lastTime: nowStr,
               lastPreview: `${meName}: ${text}`,
-              updatedAt: nowTs,
-              participantEmails: ccParticipants
+              updatedAt: nowTs
             });
           }
           state.modal = null;
-          showToast(`${roomIds.length}人に個別配信しました。`);
+          state.noticeBanner = `${roomIds.length}人の個別トークへ一斉配信しました。`;
+          render();
         } catch (err) {
           showToast("一斉送信エラー：" + err.message);
         }
@@ -4540,15 +6124,12 @@
       }
 
       if (action === "decline-incoming-call" && state.incomingCall) {
-        try {
-          await updateDoc(doc(db, "calls", state.incomingCall.id), {
-            status: "ended",
-            endedAt: Date.now()
-          });
-        } catch (_) {}
+        const callId = state.incomingCall.id;
         state.incomingCall = null;
-        syncRingtone();
         render();
+        try {
+          await updateDoc(doc(db, "calls", callId), { status: "ended", endedAt: Date.now() });
+        } catch (_) {}
         return;
       }
 
@@ -4566,6 +6147,7 @@
       if (action === "end-call") {
         await teardownCall(true);
         showToast("通話を終了しました。");
+        return;
       }
     }
 
