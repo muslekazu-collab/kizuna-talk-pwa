@@ -2197,11 +2197,34 @@ async function leaveOnlineMeeting(returnToLobby = true) {
 
 async function toggleMeetingScreenShare() {
   if (state.meetingScreenSharing) {
-    if (typeof stopScreenShareSafe === "function") {
-      await stopScreenShareSafe();
-    } else if (typeof stopMeetingScreenShare === "function") {
-      await stopMeetingScreenShare();
+    if (typeof screenStream !== "undefined" && screenStream) {
+      screenStream.getTracks().forEach((t) => {
+        try { t.stop(); } catch (_) {}
+      });
+      screenStream = null;
     }
+
+    if (typeof replaceOutgoingVideoForAllPeers === "function") {
+      try {
+        await replaceOutgoingVideoForAllPeers();
+      } catch (_) {}
+    }
+
+    state.meetingScreenSharing = false;
+
+    if (typeof syncMyParticipantPresence === "function") {
+      try {
+        await syncMyParticipantPresence();
+      } catch (_) {}
+    }
+
+    if (typeof render === "function") {
+      render();
+    }
+    if (typeof attachMeetingVideoStreams === "function") {
+      attachMeetingVideoStreams();
+    }
+
     if (typeof showToast === "function") {
       showToast("画面共有を停止しました。");
     }
