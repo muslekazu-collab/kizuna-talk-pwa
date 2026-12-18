@@ -1832,23 +1832,31 @@
     }
 
     function bindVideoElementStream(videoEl, streamOrTrack, isVideoVisible) {
-      if (!videoEl) return;
-      if (!isVideoVisible || !streamOrTrack) {
-        videoEl.srcObject = null;
-        return;
-      }
-      const targetStream =
-        streamOrTrack instanceof MediaStream
-          ? streamOrTrack
-          : new MediaStream([streamOrTrack]);
+  if (!videoEl) return;
 
-      if (videoEl.srcObject !== targetStream) {
-        videoEl.srcObject = targetStream;
-      }
-      if (videoEl.paused) {
-        videoEl.play().catch(() => {});
-      }
+  if (!streamOrTrack) {
+    if (videoEl.srcObject !== null) {
+      videoEl.srcObject = null;
     }
+    videoEl.style.visibility = "hidden";
+    return;
+  }
+
+  const targetStream =
+    streamOrTrack instanceof MediaStream
+      ? streamOrTrack
+      : new MediaStream([streamOrTrack]);
+
+  if (videoEl.srcObject !== targetStream) {
+    videoEl.srcObject = targetStream;
+  }
+
+  videoEl.style.visibility = isVideoVisible ? "visible" : "hidden";
+
+  if (isVideoVisible && videoEl.paused) {
+    videoEl.play().catch(() => {});
+  }
+}
 
     function attachMeetingVideos() {
       const localVisible = Boolean(state.meetingCamOn || state.meetingScreenSharing);
