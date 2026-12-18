@@ -1884,22 +1884,6 @@ function bindVideoElementStream(videoEl, streamOrTrack, isVideoVisible = true) {
   }
 }
 
-  const targetStream =
-    streamOrTrack instanceof MediaStream
-      ? streamOrTrack
-      : new MediaStream([streamOrTrack]);
-
-  if (videoEl.srcObject !== targetStream) {
-    videoEl.srcObject = targetStream;
-  }
-
-  videoEl.style.visibility = isVideoVisible ? "visible" : "hidden";
-
-  if (isVideoVisible && videoEl.paused) {
-    videoEl.play().catch(() => {});
-  }
-}
-
 function attachMeetingVideos() {
   const localVisible = Boolean(state.meetingCamOn || state.meetingScreenSharing);
   const localTrack = getLocalDisplayTrack();
