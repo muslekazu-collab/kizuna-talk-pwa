@@ -1903,13 +1903,16 @@
       }
     }
 
-  async function syncMyParticipantPresence() {
+async function syncMyParticipantPresence() {
   if (!state.activeMeetingId || !db || !myMeetingPeerId) return;
+  const normalizedPeerId = String(myMeetingPeerId).trim().toLowerCase();
+  if (!normalizedPeerId) return;
+
   try {
     await setDoc(
-      doc(db, "meetings", state.activeMeetingId, "participants", myMeetingPeerId),
+      doc(db, "meetings", state.activeMeetingId, "participants", normalizedPeerId),
       {
-        peerId: myMeetingPeerId,
+        peerId: normalizedPeerId,
         name: typeof myDisplayName === "function" ? myDisplayName() : "",
         email: typeof myEmailLower === "function" ? myEmailLower() : "",
         micOn: Boolean(state.meetingMicOn),
