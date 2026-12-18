@@ -1742,6 +1742,12 @@
         bgSourceVideo.srcObject = new MediaStream([rawTrack]);
         await bgSourceVideo.play().catch(() => {});
 
+        if (bgSourceVideo.readyState < 1) {
+          await new Promise((resolve) => {
+            bgSourceVideo.addEventListener("loadedmetadata", resolve, { once: true });
+            setTimeout(resolve, 500);
+          });
+        }
         const w = bgSourceVideo.videoWidth || 640;
         const h = bgSourceVideo.videoHeight || 480;
 
