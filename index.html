@@ -1852,7 +1852,7 @@
       return null;
     }
 
-function bindVideoElementStream(videoEl, streamOrTrack, isVideoVisible = true) {
+    function bindVideoElementStream(videoEl, streamOrTrack, isVideoVisible) {
   if (!videoEl) return;
 
   if (!streamOrTrack) {
@@ -1862,27 +1862,6 @@ function bindVideoElementStream(videoEl, streamOrTrack, isVideoVisible = true) {
     videoEl.style.visibility = "hidden";
     return;
   }
-
-  const targetStream =
-    streamOrTrack instanceof MediaStream
-      ? streamOrTrack
-      : new MediaStream([streamOrTrack]);
-
-  const currentStream = videoEl.srcObject instanceof MediaStream ? videoEl.srcObject : null;
-  const nextVideoId = targetStream.getVideoTracks()[0]?.id || "";
-  const prevVideoId = currentStream?.getVideoTracks()[0]?.id || "";
-
-  if (currentStream !== targetStream || nextVideoId !== prevVideoId) {
-    videoEl.srcObject = null;
-    videoEl.srcObject = targetStream;
-  }
-
-  videoEl.style.visibility = isVideoVisible ? "visible" : "hidden";
-
-  if (isVideoVisible) {
-    videoEl.play().catch(() => {});
-  }
-}
 
   const targetStream =
     streamOrTrack instanceof MediaStream
