@@ -2357,22 +2357,37 @@ async function stopScreenShareSafe() {
     fallbackTrack.enabled = Boolean(state.meetingCamOn);
   }
 
-  for (const peerConn of meetingPeers.values()) {
-    const sender = peerConn.getSenders().find((s) => s.track && s.track.kind === "video");
-    if (sender) {
-      try {
-        await sender.replaceTrack(fallbackTrack);
-      } catch (_) {}
+  const connectionsMap =
+    typeof meetingPeerConnections !== "undefined" && meetingPeerConnections instanceof Map
+      ? meetingPeerConnections
+      : (typeof meetingPeers !== "undefined" && meetingPeers instanceof Map ? meetingPeers : null);
+
+  if (connectionsMap) {
+    for (const peerConn of connectionsMap.values()) {
+      const sender = peerConn.getSenders().find((s) => {
+        if (s.track && s.track.kind === "video") return true;
+        const tr = peerConn.getTransceivers().find((t) => t.sender === s);
+        return tr && tr.receiver && tr.receiver.track && tr.receiver.track.kind === "video";
+      });
+      if (sender) {
+        try {
+          await sender.replaceTrack(fallbackTrack);
+        } catch (_) {}
+      }
     }
   }
 
   if (typeof syncMyParticipantPresence === "function") {
     await syncMyParticipantPresence();
   }
+
+  render();
+
   if (typeof attachMeetingVideoStreams === "function") {
     attachMeetingVideoStreams();
+  } else if (typeof attachMeetingVideos === "function") {
+    attachMeetingVideos();
   }
-  render();
 }
 
     // ==========================================
