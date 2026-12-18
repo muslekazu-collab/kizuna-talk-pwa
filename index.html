@@ -1879,35 +1879,56 @@
   }
 }
 
-    function attachMeetingVideos() {
-      const localVisible = Boolean(state.meetingCamOn || state.meetingScreenSharing);
-      const localTrack = getLocalDisplayTrack();
+function attachMeetingVideos() {
+  const localVisible = Boolean(state.meetingCamOn || state.meetingScreenSharing);
+  const localTrack = getLocalDisplayTrack();
 
-      const localTileEl = document.getElementById("meeting-local-video");
-      bindVideoElementStream(localTileEl, localTrack, localVisible);
+  const localTileEl = document.getElementById("meeting-local-video");
+  bindVideoElementStream(localTileEl, localTrack, localVisible);
 
-      const spotlightEl = document.getElementById("meeting-spotlight-video");
-      if (spotlightEl) {
-        const spotlightSource = spotlightEl.getAttribute("data-spotlight-source") || "";
-        if (spotlightSource === "local") {
-          bindVideoElementStream(spotlightEl, localTrack, localVisible);
-        } else if (spotlightSource.startsWith("remote:")) {
-          const rId = spotlightSource.slice("remote:".length);
-          const peer = state.meetingRemotePeers.find((p) => p.peerId === rId);
-          const rVisible = Boolean(peer && (peer.camOn || peer.screenSharing));
-          const rStream = meetingRemoteStreams.get(rId) || null;
-          bindVideoElementStream(spotlightEl, rStream, rVisible);
-        }
-      }
-
-      for (const peer of state.meetingRemotePeers) {
-        const vidEl = document.getElementById(`remote-video-${peer.peerId}`);
-        if (!vidEl) continue;
-        const rVisible = Boolean(peer.camOn || peer.screenSharing);
-        const rStream = meetingRemoteStreams.get(peer.peerId) || null;
-        bindVideoElementStream(vidEl, rStream, rVisible);
-      }
+  const getRemoteStreamSafe = (id) => {
+    if (!id) return null;
+    if (typeof meetingRemoteStreams !== "undefined" && meetingRemoteStreams instanceof Map) {
+      if (meetingRemoteStreams.has(id)) return meetingRemoteStreams.get(id);
+      const lower = String(id).trim().toLowerCase();
+      if (meetingRemoteStreams.has(lower)) return meetingRemoteStreams.get(lower);
     }
+    return null;
+  };
+
+  const spotlightEl = document.getElementById("meeting-spotlight-video");
+  if (spotlightEl) {
+    const spotlightSource = spotlightEl.getAttribute("data-spotlight-source") || "";
+    if (spotlightSource === "local") {
+      bindVideoElementStream(spotlightEl, localTrack, localVisible);
+    } else if (spotlightSource.startsWith("remote:")) {
+      const rId = spotlightSource.slice("remote:".length);
+      const rIdLower = String(rId).trim().toLowerCase();
+      const peer = state.meetingRemotePeers.find(
+        (p) => String(p.peerId || "").trim().toLowerCase() === rIdLower
+      );
+      const rStream = getRemoteStreamSafe(rId);
+      const hasLiveVideo = Boolean(
+        rStream && rStream.getVideoTracks().some((t) => t.readyState === "live" && !t.muted)
+      );
+      const rVisible = Boolean((peer && (peer.camOn || peer.screenSharing)) || hasLiveVideo);
+      bindVideoElementStream(spotlightEl, rStream, rVisible);
+    }
+  }
+
+  for (const peer of state.meetingRemotePeers) {
+    const vidEl =
+      document.getElementById(`remote-video-${peer.peerId}`) ||
+      document.getElementById(`remote-video-${String(peer.peerId || "").toLowerCase()}`);
+    if (!vidEl) continue;
+    const rStream = getRemoteStreamSafe(peer.peerId);
+    const hasLiveVideo = Boolean(
+      rStream && rStream.getVideoTracks().some((t) => t.readyState === "live" && !t.muted)
+    );
+    const rVisible = Boolean(peer.camOn || peer.screenSharing || hasLiveVideo);
+    bindVideoElementStream(vidEl, rStream, rVisible);
+  }
+}
 
 async function syncMyParticipantPresence() {
   if (!state.activeMeetingId || !db || !myMeetingPeerId) return;
