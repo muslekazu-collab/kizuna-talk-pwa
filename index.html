@@ -2043,7 +2043,7 @@
         snap.docChanges().forEach(async (change) => {
           if (change.type !== "added") return;
           const sig = change.doc.data();
-          if (sig.to !== myMeetingPeerId) return;
+          if (String(sig.to || "").toLowerCase() !== String(myMeetingPeerId || "").toLowerCase()) return;
 
           deleteDoc(change.doc.ref).catch(() => {});
 
