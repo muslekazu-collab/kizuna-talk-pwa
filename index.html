@@ -2060,7 +2060,7 @@
             const normalizedId = String(data.peerId || d.id || "").trim().toLowerCase();
             return { id: d.id, ...data, peerId: normalizedId };
           })
-          .filter((p) => p.peerId && now - (p.updatedAt || 0) < 3600000);
+          .filter((p) => p.peerId && now - (p.updatedAt || 0) < 60000);
 
         const uniqueRemotes = new Map();
         for (const p of all) {
@@ -2087,7 +2087,7 @@
         }
 
         for (const remote of remotes) {
-          if (!meetingPeerConnections.has(remote.peerId) && myMeetingPeerId > remote.peerId) {
+          if (!meetingPeerConnections.has(remote.peerId) && me > remote.peerId) {
             const pc = await createMeetingPeerConnection(meetingId, remote);
             const offer = await pc.createOffer();
             await pc.setLocalDescription(offer);
@@ -2102,6 +2102,9 @@
         }
 
         render();
+        if (typeof attachMeetingVideoStreams === "function") {
+          attachMeetingVideoStreams();
+        }
       });
 
       if (window.location.search.includes("meeting=")) {
