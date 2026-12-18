@@ -1927,71 +1927,85 @@ async function syncMyParticipantPresence() {
   }
 }
 
-    async function createMeetingPeerConnection(meetingId, remotePeer) {
-      const remotePeerId = remotePeer.peerId;
-      if (meetingPeerConnections.has(remotePeerId)) {
-        return meetingPeerConnections.get(remotePeerId);
+ async function createMeetingPeerConnection(meetingId, remotePeer) {
+  const rawId = String(remotePeer?.peerId || "").trim();
+  const remotePeerId = rawId.toLowerCase();
+  if (!remotePeerId) return null;
+
+  if (meetingPeerConnections.has(remotePeerId)) {
+    return meetingPeerConnections.get(remotePeerId);
+  }
+
+  const pc = new RTCPeerConnection(RTC_SERVERS);
+  meetingPeerConnections.set(remotePeerId, pc);
+
+  if (rawMicStream) {
+    rawMicStream.getAudioTracks().forEach((t) => {
+      t.enabled = Boolean(state.meetingMicOn);
+      pc.addTrack(t, rawMicStream);
+    });
+  }
+
+  const outVideoTrack = await buildOutgoingVideoTrack();
+  if (outVideoTrack) {
+    outVideoTrack.enabled = state.meetingScreenSharing ? true : Boolean(state.meetingCamOn);
+    pc.addTrack(outVideoTrack, new MediaStream([outVideoTrack]));
+  }
+
+  const remoteStream = new MediaStream();
+  meetingRemoteStreams.set(remotePeerId, remoteStream);
+
+  pc.ontrack = (event) => {
+    const incomingTracks =
+      event.streams && event.streams[0]
+        ? event.streams[0].getTracks()
+        : (event.track ? [event.track] : []);
+
+    incomingTracks.forEach((t) => {
+      remoteStream.getTracks().forEach((existing) => {
+        if (existing.kind === t.kind && existing.id !== t.id) {
+          remoteStream.removeTrack(existing);
+        }
+      });
+      if (!remoteStream.getTracks().some((x) => x.id === t.id)) {
+        remoteStream.addTrack(t);
       }
+    });
 
-      const pc = new RTCPeerConnection(RTC_SERVERS);
-      meetingPeerConnections.set(remotePeerId, pc);
-
-      if (rawMicStream) {
-        rawMicStream.getAudioTracks().forEach((t) => {
-          t.enabled = state.meetingMicOn;
-          pc.addTrack(t, rawMicStream);
-        });
-      }
-      const outVideoTrack = await buildOutgoingVideoTrack();
-      if (outVideoTrack) {
-        outVideoTrack.enabled = state.meetingScreenSharing ? true : state.meetingCamOn;
-        pc.addTrack(outVideoTrack, new MediaStream([outVideoTrack]));
-      }
-
-      const remoteStream = new MediaStream();
-      meetingRemoteStreams.set(remotePeerId, remoteStream);
-
-        pc.ontrack = (event) => {
-        if (event.streams && event.streams[0]) {
-          event.streams[0].getTracks().forEach((t) => {
-            if (!remoteStream.getTracks().some((x) => x.id === t.id)) {
-              remoteStream.addTrack(t);
-            }
-          });
-        } else if (event.track) {
-          remoteStream.addTrack(event.track);
-        }
-        render();
-        if (typeof attachMeetingVideoStreams === "function") {
-          attachMeetingVideoStreams();
-        }
-      };
-
-      pc.onicecandidate = (event) => {
-        if (event.candidate) {
-          addDoc(collection(db, "meetings", meetingId, "signals"), {
-            from: myMeetingPeerId,
-            to: remotePeerId,
-            type: "candidate",
-            candidate: event.candidate.toJSON(),
-            createdAt: Date.now()
-          }).catch(() => {});
-        }
-      };
-
-      pc.onconnectionstatechange = () => {
-        if (pc.connectionState === "failed" || pc.connectionState === "closed") {
-          meetingPeerConnections.delete(remotePeerId);
-          meetingRemoteStreams.delete(remotePeerId);
-          if (state.meetingPinnedPeerId === remotePeerId) {
-            state.meetingPinnedPeerId = null;
-          }
-          render();
-        }
-      };
-
-      return pc;
+    render();
+    if (typeof attachMeetingVideos === "function") {
+      attachMeetingVideos();
     }
+    if (typeof attachMeetingVideoStreams === "function") {
+      attachMeetingVideoStreams();
+    }
+  };
+
+  pc.onicecandidate = (event) => {
+    if (event.candidate) {
+      addDoc(collection(db, "meetings", meetingId, "signals"), {
+        from: myMeetingPeerId,
+        to: rawId,
+        type: "candidate",
+        candidate: event.candidate.toJSON(),
+        createdAt: Date.now()
+      }).catch(() => {});
+    }
+  };
+
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+      meetingPeerConnections.delete(remotePeerId);
+      meetingRemoteStreams.delete(remotePeerId);
+      if (state.meetingPinnedPeerId && String(state.meetingPinnedPeerId).toLowerCase() === remotePeerId) {
+        state.meetingPinnedPeerId = null;
+      }
+      render();
+    }
+  };
+
+  return pc;
+}
 
     async function joinOnlineMeeting(meetingId) {
       const mSnap = await getDoc(doc(db, "meetings", meetingId));
