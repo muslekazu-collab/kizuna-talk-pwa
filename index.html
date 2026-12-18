@@ -1805,18 +1805,33 @@
     }
 
     async function replaceOutgoingVideoForAllPeers() {
-      const nextTrack = await buildOutgoingVideoTrack();
-      if (!nextTrack) return;
-      nextTrack.enabled = state.meetingScreenSharing ? true : state.meetingCamOn;
+  const nextTrack = await buildOutgoingVideoTrack();
+  if (!nextTrack) return;
+  nextTrack.enabled = state.meetingScreenSharing ? true : Boolean(state.meetingCamOn);
 
-      for (const pc of meetingPeerConnections.values()) {
-        const sender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
-        if (sender) {
-          await sender.replaceTrack(nextTrack).catch(() => {});
-        }
+  for (const pc of meetingPeerConnections.values()) {
+    const videoSenders = pc.getSenders().filter((s) => {
+      if (s.track && s.track.kind === "video") return true;
+      const transceiver = pc.getTransceivers().find((tr) => tr.sender === s);
+      return transceiver && transceiver.receiver && transceiver.receiver.track && transceiver.receiver.track.kind === "video";
+    });
+
+    if (videoSenders.length > 0) {
+      for (const sender of videoSenders) {
+        await sender.replaceTrack(nextTrack).catch(() => {});
       }
-      attachMeetingVideos();
+    } else if (typeof pc.addTrack === "function") {
+      try {
+        pc.addTrack(nextTrack, new MediaStream([nextTrack]));
+      } catch (_) {}
     }
+  }
+
+  if (typeof attachMeetingVideos === "function") {
+    attachMeetingVideos();
+  }
+}
+
 
     function getLocalDisplayTrack() {
       if (state.meetingScreenSharing && screenStream) {
@@ -1888,24 +1903,26 @@
       }
     }
 
-    async function syncMyParticipantPresence() {
-      if (!state.activeMeetingId || !db) return;
-      try {
-        await setDoc(
-          doc(db, "meetings", state.activeMeetingId, "participants", myMeetingPeerId),
-          {
-            peerId: myMeetingPeerId,
-            name: myDisplayName(),
-            email: myEmailLower(),
-            micOn: state.meetingMicOn,
-            camOn: state.meetingCamOn,
-            screenSharing: state.meetingScreenSharing,
-            updatedAt: Date.now()
-          },
-          { merge: true }
-        );
-      } catch (_) {}
-    }
+  async function syncMyParticipantPresence() {
+  if (!state.activeMeetingId || !db || !myMeetingPeerId) return;
+  try {
+    await setDoc(
+      doc(db, "meetings", state.activeMeetingId, "participants", myMeetingPeerId),
+      {
+        peerId: myMeetingPeerId,
+        name: typeof myDisplayName === "function" ? myDisplayName() : "",
+        email: typeof myEmailLower === "function" ? myEmailLower() : "",
+        micOn: Boolean(state.meetingMicOn),
+        camOn: Boolean(state.meetingCamOn),
+        screenSharing: Boolean(state.meetingScreenSharing),
+        updatedAt: Date.now()
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn("syncMyParticipantPresence failed:", err);
+  }
+}
 
     async function createMeetingPeerConnection(meetingId, remotePeer) {
       const remotePeerId = remotePeer.peerId;
