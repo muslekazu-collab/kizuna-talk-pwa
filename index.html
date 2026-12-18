@@ -1907,7 +1907,7 @@
       const remoteStream = new MediaStream();
       meetingRemoteStreams.set(remotePeerId, remoteStream);
 
-      pc.ontrack = (event) => {
+        pc.ontrack = (event) => {
         if (event.streams && event.streams[0]) {
           event.streams[0].getTracks().forEach((t) => {
             if (!remoteStream.getTracks().some((x) => x.id === t.id)) {
@@ -1918,6 +1918,9 @@
           remoteStream.addTrack(event.track);
         }
         render();
+        if (typeof attachMeetingVideoStreams === "function") {
+          attachMeetingVideoStreams();
+        }
       };
 
       pc.onicecandidate = (event) => {
