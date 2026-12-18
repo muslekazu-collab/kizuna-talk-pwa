@@ -1224,7 +1224,23 @@
     let audioCtx = null;
 
     // オンライン会議用 WebRTC & 背景加工変数
-    const myMeetingPeerId = "peer-" + Math.random().toString(36).slice(2, 10) + "-" + Date.now().toString(36);
+    //const myMeetingPeerId = "peer-" + Math.random().toString(36).slice(2, 10) + "-" + Date.now().toString(36);
+    const myMeetingPeerId = (() => {
+  try {
+    const key = "meeting_peer_id_v1";
+    const existing = sessionStorage.getItem(key);//タブを閉じても同じIDにしたい」場合は sessionStorage を localStorage に変更
+    if (existing) return existing;
+    const base = (typeof myEmailLower === "function" && myEmailLower())
+      ? myEmailLower().replace(/[^a-z0-9_-]/g, "_")
+      : "peer";
+    const generated = `${base}-${Math.random().toString(36).slice(2, 8)}-${Date.now().toString(36)}`;
+    sessionStorage.setItem(key, generated);
+    return generated;
+  } catch (_) {
+    return "peer-" + Math.random().toString(36).slice(2, 10) + "-" + Date.now().toString(36);
+  }
+})();
+
     let rawCamStream = null;
     let rawMicStream = null;
     let screenStream = null;
