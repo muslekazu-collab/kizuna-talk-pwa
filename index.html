@@ -3455,7 +3455,6 @@ async function stopScreenShareSafe() {
                     100% リセット
                   </button>
                 </div>
-              </div>
                 <div class="row-gap">
                   <button type="button" class="small" data-action="toggle-spotlight-sidebar">
                     ${state.spotlightSidebarSide === "right" ? "⬅️ 枠を左へ" : "➡️ 枠を右へ"}
@@ -3507,19 +3506,6 @@ async function stopScreenShareSafe() {
                   </div>
                 </div>
               ` : `
-                <!-- 通常グリッド表示（共有・ピン留めなし） -->
-                <div class="video-grid">
-                  ${allParticipants.map((p) => renderParticipantTileHtml(p, false, false)).join("")}
-                </div>
-              `}
-
-                <!-- 下部横並びエリア（残りの参加者） -->
-                ${stripParticipants.length ? `
-                  <div class="bottom-strip-grid">
-                    ${stripParticipants.map((p) => renderParticipantTileHtml(p, false, true)).join("")}
-                  </div>
-                ` : ""}
-                
                 <!-- 通常グリッド表示（共有・ピン留めなし） -->
                 <div class="video-grid">
                   ${allParticipants.map((p) => renderParticipantTileHtml(p, false, false)).join("")}
