@@ -2295,13 +2295,13 @@ async function toggleMeetingScreenShare() {
       screenStream = null;
     }
 
+    state.meetingScreenSharing = false;
+
     if (typeof replaceOutgoingVideoForAllPeers === "function") {
       try {
         await replaceOutgoingVideoForAllPeers();
       } catch (_) {}
     }
-
-    state.meetingScreenSharing = false;
 
     if (typeof syncMyParticipantPresence === "function") {
       try {
@@ -2314,6 +2314,9 @@ async function toggleMeetingScreenShare() {
     }
     if (typeof attachMeetingVideoStreams === "function") {
       attachMeetingVideoStreams();
+    }
+    if (typeof attachMeetingVideos === "function") {
+      attachMeetingVideos();
     }
 
     if (typeof showToast === "function") {
@@ -2344,7 +2347,9 @@ async function toggleMeetingScreenShare() {
         }
       };
     }
-        state.meetingScreenSharing = true;
+
+    state.meetingScreenSharing = true;
+
     if (typeof replaceOutgoingVideoForAllPeers === "function") {
       await replaceOutgoingVideoForAllPeers();
     }
@@ -2363,13 +2368,20 @@ async function toggleMeetingScreenShare() {
     if (typeof showToast === "function") {
       showToast("画面共有を開始しました。");
     }
-    render();
   } catch (err) {
     state.meetingScreenSharing = false;
     if (typeof showToast === "function") {
       showToast("画面共有がキャンセルされたか開始できませんでした。");
     }
-    render();
+    if (typeof render === "function") {
+      render();
+    }
+    if (typeof attachMeetingVideoStreams === "function") {
+      attachMeetingVideoStreams();
+    }
+    if (typeof attachMeetingVideos === "function") {
+      attachMeetingVideos();
+    }
   }
 }
 
