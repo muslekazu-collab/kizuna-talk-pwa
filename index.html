@@ -5712,16 +5712,19 @@ async function stopScreenShareSafe() {
         return;
       }
 
-      if (action === "toggle-meeting-mic") {
-        state.meetingMicOn = !state.meetingMicOn;
-        if (rawMicStream) {
-          rawMicStream.getAudioTracks().forEach((t) => { t.enabled = state.meetingMicOn; });
-        }
-        await syncMyParticipantPresence();
-        render();
-        return;
-      }
-
+   if (action === "toggle-meeting-mic") {
+ 　 state.meetingMicOn = !state.meetingMicOn;
+  　if (rawMicStream) {
+    rawMicStream.getAudioTracks().forEach((t) => { t.enabled = state.meetingMicOn; });
+ 　 }
+  　await syncMyParticipantPresence();
+ 　 render();
+ 　 if (typeof attachMeetingVideos === "function") {
+    attachMeetingVideos();
+  　}
+ 　 return;
+　}
+      
       if (action === "toggle-meeting-cam") {
         state.meetingCamOn = !state.meetingCamOn;
         if (rawCamStream) {
