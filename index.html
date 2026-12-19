@@ -3455,7 +3455,11 @@ async function stopScreenShareSafe() {
                     100% リセット
                   </button>
                 </div>
+              </div>
                 <div class="row-gap">
+                  <button type="button" class="small" data-action="toggle-spotlight-sidebar">
+                    ${state.spotlightSidebarSide === "right" ? "⬅️ 枠を左へ" : "➡️ 枠を右へ"}
+                  </button>
                   ${spotlightInfo && spotlightInfo.isManualPin && !spotlightInfo.isAutoShare ? `
                     <button type="button" class="small" data-action="clear-pinned-peer">📌 ピン解除</button>
                   ` : `
@@ -3467,32 +3471,47 @@ async function stopScreenShareSafe() {
               </div>
 
               ${sp ? `
-                <!-- メインステージ（画面共有・ピン留め） -->
-                <div class="main-spotlight-wrapper" title="拡大時はスクロールして全体を確認できます">
-                  <div
-                    class="main-spotlight-canvas"
-                    style="transform: scale(${zoomScale});"
-                  >
-                    <video
-                      id="meeting-spotlight-video"
-                      data-spotlight-source="${escapeHtml(spSource)}"
-                      autoplay
-                      playsinline
-                      ${sp.isLocal ? "muted" : ""}
-                      class="${sp.mirror && !sp.screenSharing ? "mirror" : ""} ${spVideoVisible ? "" : "hidden-video"}"
-                    ></video>
-                    ${!spVideoVisible ? `
-                      <div class="video-cam-off-overlay">
-                        <div style="font-size:44px;">👤</div>
-                        <div>${escapeHtml(sp.name)}（カメラオフ）</div>
+                <div class="spotlight-layout ${state.spotlightSidebarSide === "right" ? "sidebar-right" : ""}">
+                  ${stripParticipants.length ? `
+                    <div class="spotlight-sidebar">
+                      ${stripParticipants.map((p) => renderParticipantTileHtml(p, false, true)).join("")}
+                    </div>
+                  ` : ""}
+
+                  <div class="spotlight-main">
+                    <div class="main-spotlight-wrapper" title="拡大時はスクロールして全体を確認できます">
+                      <div
+                        class="main-spotlight-canvas"
+                        style="transform: scale(${zoomScale});"
+                      >
+                        <video
+                          id="meeting-spotlight-video"
+                          data-spotlight-source="${escapeHtml(spSource)}"
+                          autoplay
+                          playsinline
+                          ${sp.isLocal ? "muted" : ""}
+                          class="${sp.mirror && !sp.screenSharing ? "mirror" : ""} ${spVideoVisible ? "" : "hidden-video"}"
+                        ></video>
+                        ${!spVideoVisible ? `
+                          <div class="video-cam-off-overlay">
+                            <div style="font-size:44px;">👤</div>
+                            <div>${escapeHtml(sp.name)}（カメラオフ）</div>
+                          </div>
+                        ` : ""}
                       </div>
-                    ` : ""}
-                  </div>
-                  <div class="video-badge">
-                    <span>${escapeHtml(spotlightInfo.reason)}</span>
-                    <span>${sp.micOn ? "🎙️" : "🔇"}</span>
+                      <div class="video-badge">
+                        <span>${escapeHtml(spotlightInfo.reason)}</span>
+                        <span>${sp.micOn ? "🎙️" : "🔇"}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
+              ` : `
+                <!-- 通常グリッド表示（共有・ピン留めなし） -->
+                <div class="video-grid">
+                  ${allParticipants.map((p) => renderParticipantTileHtml(p, false, false)).join("")}
+                </div>
+              `}
 
                 <!-- 下部横並びエリア（残りの参加者） -->
                 ${stripParticipants.length ? `
