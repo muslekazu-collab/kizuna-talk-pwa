@@ -2331,18 +2331,24 @@ async function toggleMeetingScreenShare() {
         }
       };
     }
-    state.meetingScreenSharing = true;
+        state.meetingScreenSharing = true;
     if (typeof replaceOutgoingVideoForAllPeers === "function") {
       await replaceOutgoingVideoForAllPeers();
     }
     if (typeof syncMyParticipantPresence === "function") {
       await syncMyParticipantPresence();
     }
+    if (typeof render === "function") {
+      render();
+    }
     if (typeof attachMeetingVideoStreams === "function") {
       attachMeetingVideoStreams();
     }
+    if (typeof attachMeetingVideos === "function") {
+      attachMeetingVideos();
+    }
     if (typeof showToast === "function") {
-      showToast("画面共有を開始しました（メイン表示に切り替わります）。");
+      showToast("画面共有を開始しました。");
     }
     render();
   } catch (err) {
