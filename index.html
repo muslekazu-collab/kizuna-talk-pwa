@@ -3519,7 +3519,7 @@ async function stopScreenShareSafe() {
                     ${stripParticipants.map((p) => renderParticipantTileHtml(p, false, true)).join("")}
                   </div>
                 ` : ""}
-              ` : `
+                
                 <!-- 通常グリッド表示（共有・ピン留めなし） -->
                 <div class="video-grid">
                   ${allParticipants.map((p) => renderParticipantTileHtml(p, false, false)).join("")}
