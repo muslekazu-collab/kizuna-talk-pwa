@@ -2161,6 +2161,7 @@ async function syncMyParticipantPresence() {
       syncRingtone();
 
       await syncMyParticipantPresence();
+console.log({ micOn: state.meetingMicOn, hasStream: Boolean(rawMicStream), tracks: rawMicStream?.getAudioTracks().map(t => ({ enabled: t.enabled, readyState: t.readyState })) });
 
       const chatQ = query(collection(db, "meetings", meetingId, "chat"), orderBy("createdAt", "asc"));
       unsubMeetingChat = onSnapshot(chatQ, (snap) => {
