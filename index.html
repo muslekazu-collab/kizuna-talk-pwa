@@ -5846,6 +5846,7 @@ if (action === "toggle-meeting-mic") {
     }
   }
   await syncMyParticipantPresence();
+  console.log({ micOn: state.meetingMicOn, hasStream: Boolean(rawMicStream), tracks: rawMicStream?.getAudioTracks().map(t => ({ enabled: t.enabled, readyState: t.readyState })) });
   render();
   if (typeof attachMeetingVideos === "function") {
     attachMeetingVideos();
