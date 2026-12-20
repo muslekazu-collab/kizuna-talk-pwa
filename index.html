@@ -5829,19 +5829,29 @@ async function stopScreenShareSafe() {
         return;
       }
 
-   if (action === "toggle-meeting-mic") {
- 　 state.meetingMicOn = !state.meetingMicOn;
-  　if (rawMicStream) {
+if (action === "toggle-meeting-mic") {
+  state.meetingMicOn = !state.meetingMicOn;
+  if (rawMicStream) {
     rawMicStream.getAudioTracks().forEach((t) => { t.enabled = state.meetingMicOn; });
- 　 }
-  　await syncMyParticipantPresence();
- 　 render();
- 　 if (typeof attachMeetingVideos === "function") {
+  }
+  if (typeof meetingPeerConnections !== "undefined" && meetingPeerConnections instanceof Map) {
+    for (const pc of meetingPeerConnections.values()) {
+      if (!pc || typeof pc.getSenders !== "function") continue;
+      for (const sender of pc.getSenders()) {
+        if (sender && sender.track && sender.track.kind === "audio") {
+          sender.track.enabled = state.meetingMicOn;
+        }
+      }
+    }
+  }
+  await syncMyParticipantPresence();
+  render();
+  if (typeof attachMeetingVideos === "function") {
     attachMeetingVideos();
-  　}
- 　 return;
-　}
-      
+  }
+  return;
+}
+
       if (action === "toggle-meeting-cam") {
         state.meetingCamOn = !state.meetingCamOn;
         if (rawCamStream) {
