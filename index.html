@@ -2387,7 +2387,6 @@ async function toggleMeetingScreenShare() {
 
     if (typeof showToast === "function") {
       showToast("画面共有を停止しました。");
-      console.log("peers:", state.meetingRemotePeers, "streams:", [...meetingRemoteStreams.keys()]);
     }
     return;
   }
