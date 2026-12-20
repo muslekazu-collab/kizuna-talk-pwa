@@ -5531,6 +5531,21 @@ async function stopScreenShareSafe() {
         return;
       }
 
+      if (action === "toggle-spotlight-sidebar") {
+        state.spotlightSidebarSide =
+          state.spotlightSidebarSide === "right" ? "left" : "right";
+        if (typeof render === "function") {
+          render();
+        }
+        if (typeof attachMeetingVideoStreams === "function") {
+          attachMeetingVideoStreams();
+        }
+        if (typeof attachMeetingVideos === "function") {
+          attachMeetingVideos();
+        }
+        return;
+      }
+
       if (action === "switch-to-meeting-lobby") {
         state.appMode = "meeting-lobby";
         state.modal = null;
