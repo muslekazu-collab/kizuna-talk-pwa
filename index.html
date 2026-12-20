@@ -2432,6 +2432,22 @@ async function toggleMeetingScreenShare() {
     if (typeof attachMeetingVideos === "function") {
       attachMeetingVideos();
     }
+　　if (rawMicStream) {
+ 　　 rawMicStream.getAudioTracks().forEach((t) => {
+   　 t.enabled = Boolean(state.meetingMicOn);
+ 　　 });
+　　}
+　　if (typeof meetingPeerConnections !== "undefined" && meetingPeerConnections instanceof Map) {
+  　　for (const pc of meetingPeerConnections.values()) {
+    　if (!pc || typeof pc.getSenders !== "function") continue;
+    　for (const sender of pc.getSenders()) {
+      if (sender && sender.track && sender.track.kind === "audio") {
+        sender.track.enabled = Boolean(state.meetingMicOn);
+      　　}
+    　　}
+  　　}
+　　}
+    
     if (typeof showToast === "function") {
       showToast("画面共有を開始しました。");
     }
@@ -2449,6 +2465,21 @@ async function toggleMeetingScreenShare() {
     if (typeof attachMeetingVideos === "function") {
       attachMeetingVideos();
     }
+　　if (rawMicStream) {
+ 　　 rawMicStream.getAudioTracks().forEach((t) => {
+   　 t.enabled = Boolean(state.meetingMicOn);
+　　  });
+　　}
+　　if (typeof meetingPeerConnections !== "undefined" && meetingPeerConnections instanceof Map) {
+  　　for (const pc of meetingPeerConnections.values()) {
+    　if (!pc || typeof pc.getSenders !== "function") continue;
+  　  for (const sender of pc.getSenders()) {
+      if (sender && sender.track && sender.track.kind === "audio") {
+       　 sender.track.enabled = Boolean(state.meetingMicOn);
+     　　 }
+   　 　}
+    　}
+　　}    
   }
 }
 
