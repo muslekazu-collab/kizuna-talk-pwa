@@ -2324,10 +2324,6 @@ async function leaveOnlineMeeting(returnToLobby = true) {
     rawMicStream = null;
   }
 
-  if (typeof myMeetingPeerId !== "undefined") {
-    myMeetingPeerId = null;
-  }
-
   state.activeMeetingId = null;
   state.meetingRemotePeers = [];
   state.meetingChatMessages = [];
