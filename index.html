@@ -5596,6 +5596,42 @@ async function stopScreenShareSafe() {
       });
     }
 
+ function updateMeetingMicButtonUI() {
+  const isOn = Boolean(state.meetingMicOn);
+  const buttons = document.querySelectorAll(
+    '.meeting-controls button[data-action="toggle-meeting-mic"], button[data-action="toggle-meeting-mic"]'
+  );
+
+  buttons.forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(isOn));
+    btn.classList.toggle("active-on", isOn);
+    btn.classList.toggle("muted-off", !isOn);
+    btn.textContent = isOn ? "🎙️ マイクON" : "🔇 マイクOFF";
+  });
+}
+
+if (action === "toggle-meeting-mic") {
+  state.meetingMicOn = !state.meetingMicOn;
+  if (rawMicStream) {
+    rawMicStream.getAudioTracks().forEach((t) => {
+      t.enabled = state.meetingMicOn;
+    });
+  }
+  if (typeof meetingPeerConnections !== "undefined" && meetingPeerConnections instanceof Map) {
+    for (const pc of meetingPeerConnections.values()) {
+      if (!pc || typeof pc.getSenders !== "function") continue;
+      for (const sender of pc.getSenders()) {
+        if (sender && sender.track && sender.track.kind === "audio") {
+          sender.track.enabled = state.meetingMicOn;
+        }
+      }
+    }
+  }
+  await syncMyParticipantPresence();
+  updateMeetingMicButtonUI();
+  return;
+}
+
     async function handleAction(btn, activeRoom) {
       const action = btn.getAttribute("data-action");
       const meName = myDisplayName();
@@ -5877,6 +5913,7 @@ if (action === "toggle-meeting-mic") {
     }
   }
   await syncMyParticipantPresence();
+  updateMeetingMicButtonUI();
   return;
 }
 
