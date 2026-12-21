@@ -2304,7 +2304,7 @@ async function leaveOnlineMeeting(returnToLobby = true) {
   if (unsubMeetingChat) { unsubMeetingChat(); unsubMeetingChat = null; }
   if (unsubMeetingSignals) { unsubMeetingSignals(); unsubMeetingSignals = null; }
 
-  if (state.activeMeetingId && db) {
+  if (state.activeMeetingId && db && myMeetingPeerId) {
     try {
       await deleteDoc(doc(db, "meetings", state.activeMeetingId, "participants", myMeetingPeerId));
     } catch (_) {}
@@ -2323,35 +2323,25 @@ async function leaveOnlineMeeting(returnToLobby = true) {
     rawMicStream.getTracks().forEach((t) => t.stop());
     rawMicStream = null;
   }
-    /*
-      if (screenStream) {
-        screenStream.getTracks().forEach((t) => t.stop());
-        screenStream = null;
-      }
-      if (rawCamStream) {
-        rawCamStream.getTracks().forEach((t) => t.stop());
-        rawCamStream = null;
-      }
-      */
-      if (rawMicStream) {
-        rawMicStream.getTracks().forEach((t) => t.stop());
-        rawMicStream = null;
-      }
 
-      state.activeMeetingId = null;
-      state.meetingRemotePeers = [];
-      state.meetingChatMessages = [];
-      state.meetingScreenSharing = false;
-      state.meetingBgMode = "none";
-      state.meetingPinnedPeerId = null;
-      state.meetingStageZoom = 100;
+  if (typeof myMeetingPeerId !== "undefined") {
+    myMeetingPeerId = null;
+  }
 
-      if (returnToLobby) {
-        state.appMode = "meeting-lobby";
-        syncRingtone();
-        render();
-      }
-    }
+  state.activeMeetingId = null;
+  state.meetingRemotePeers = [];
+  state.meetingChatMessages = [];
+  state.meetingScreenSharing = false;
+  state.meetingBgMode = "none";
+  state.meetingPinnedPeerId = null;
+  state.meetingStageZoom = 100;
+
+  if (returnToLobby) {
+    state.appMode = "meeting-lobby";
+    syncRingtone();
+    render();
+  }
+}
 
 async function toggleMeetingScreenShare() {
   if (state.meetingScreenSharing) {
@@ -3414,30 +3404,44 @@ async function stopScreenShareSafe() {
       `;
     }
 
-    function buildAllMeetingParticipants() {
-      const meName = myDisplayName();
-      const localItem = {
-        id: "local",
-        isLocal: true,
-        name: `${meName}（自分）`,
-        camOn: Boolean(state.meetingCamOn),
-        micOn: Boolean(state.meetingMicOn),
-        screenSharing: Boolean(state.meetingScreenSharing),
-        bgActive: Boolean(state.meetingBgMode !== "none" && !state.meetingScreenSharing),
-        mirror: Boolean(!state.meetingScreenSharing)
-      };
-      const remoteItems = state.meetingRemotePeers.map((peer) => ({
-        id: peer.peerId,
-        isLocal: false,
-        name: peer.name || "参加者",
-        camOn: Boolean(peer.camOn),
-        micOn: Boolean(peer.micOn),
-        screenSharing: Boolean(peer.screenSharing),
-        bgActive: false,
-        mirror: false
-      }));
-      return [localItem, ...remoteItems];
+function buildAllMeetingParticipants() {
+  const meName = myDisplayName();
+  const localItem = {
+    id: "local",
+    isLocal: true,
+    name: `${meName}（自分）`,
+    camOn: Boolean(state.meetingCamOn),
+    micOn: Boolean(state.meetingMicOn),
+    screenSharing: Boolean(state.meetingScreenSharing),
+    bgActive: Boolean(state.meetingBgMode !== "none" && !state.meetingScreenSharing),
+    mirror: Boolean(!state.meetingScreenSharing)
+  };
+
+  const seenIds = new Set(["local"]);
+  const remoteItems = [];
+
+  for (const peer of state.meetingRemotePeers || []) {
+    if (!peer || !peer.peerId) continue;
+    if (typeof myMeetingPeerId !== "undefined" && myMeetingPeerId && peer.peerId === myMeetingPeerId) {
+      continue;
     }
+    if (seenIds.has(peer.peerId)) continue;
+    seenIds.add(peer.peerId);
+
+    remoteItems.push({
+      id: peer.peerId,
+      isLocal: false,
+      name: peer.name || "参加者",
+      camOn: Boolean(peer.camOn),
+      micOn: Boolean(peer.micOn),
+      screenSharing: Boolean(peer.screenSharing),
+      bgActive: false,
+      mirror: false
+    });
+  }
+
+  return [localItem, ...remoteItems];
+}
 
     function resolveSpotlightParticipant(allParticipants) {
       // 1. 画面共有中の参加者がいれば最優先で自動メイン表示
