@@ -5662,7 +5662,7 @@ function buildAllMeetingParticipants() {
       });
     }
 
- function updateMeetingMicButtonUI() {
+function updateMeetingMicButtonUI() {
   const isOn = Boolean(state.meetingMicOn);
   const buttons = document.querySelectorAll(
     '.meeting-controls button[data-action="toggle-meeting-mic"], button[data-action="toggle-meeting-mic"]'
@@ -5674,6 +5674,22 @@ function buildAllMeetingParticipants() {
     btn.classList.toggle("muted-off", !isOn);
     btn.textContent = isOn ? "🎙️ マイクON" : "🔇 マイクOFF";
   });
+}
+
+// クリックハンドラ側（toggle-meeting-cam の例）
+if (action === "toggle-meeting-cam") {
+  state.meetingCamOn = !state.meetingCamOn;
+  if (rawCamStream) {
+    rawCamStream.getVideoTracks().forEach((t) => { t.enabled = state.meetingCamOn; });
+  }
+  if (processedVideoTrack && !state.meetingScreenSharing) {
+    processedVideoTrack.enabled = state.meetingCamOn;
+  }
+  await syncMyParticipantPresence();
+  if (typeof attachMeetingVideoStreams === "function") {
+    attachMeetingVideoStreams();
+  }
+  return;
 }
 
     async function handleAction(btn, activeRoom) {
