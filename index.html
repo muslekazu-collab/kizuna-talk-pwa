@@ -2501,35 +2501,73 @@ function attachMeetingVideoStreams() {
   const localStreamForView =
     state.meetingScreenSharing && screenStream ? screenStream : rawCamStream;
 
-  document.querySelectorAll("[data-spotlight-source]").forEach((videoEl) => {
-    const srcKey = (videoEl.getAttribute("data-spotlight-source") || "").trim();
+  const applyLocalVideo = (videoEl) => {
+    if (!videoEl || videoEl.tagName !== "VIDEO") return;
+    if (localStreamForView) {
+      localStreamForView.getVideoTracks().forEach((t) => {
+        t.enabled = state.meetingScreenSharing ? true : Boolean(state.meetingCamOn);
+      });
+      if (videoEl.srcObject !== localStreamForView) {
+        videoEl.srcObject = localStreamForView;
+      }
+      videoEl.muted = true;
+      if (videoEl.paused) {
+        videoEl.play().catch(() => {});
+      }
+    } else if (videoEl.srcObject) {
+      videoEl.srcObject = null;
+    }
+  };
+
+  const applyRemoteVideo = (videoEl, rawPeerId) => {
+    if (!videoEl || videoEl.tagName !== "VIDEO") return;
+    const peerId = String(rawPeerId || "").trim().toLowerCase();
+    if (!peerId) return;
+
+    const remoteStream =
+      meetingRemoteStreams.get(peerId) ||
+      meetingRemoteStreams.get(String(rawPeerId || "").trim()) ||
+      null;
+
+    if (remoteStream) {
+      remoteStream.getVideoTracks().forEach((t) => {
+        t.enabled = true;
+      });
+      if (videoEl.srcObject !== remoteStream) {
+        videoEl.srcObject = remoteStream;
+      }
+      videoEl.muted = true;
+      if (videoEl.paused) {
+        videoEl.play().catch(() => {});
+      }
+    }
+  };
+
+  // 1. スポットライト側の <video>
+  document.querySelectorAll("[data-spotlight-source]").forEach((el) => {
+    const videoEl = el.tagName === "VIDEO" ? el : el.querySelector("video");
+    const srcKey = (el.getAttribute("data-spotlight-source") || "").trim();
 
     if (srcKey === "local") {
-      if (localStreamForView) {
-        localStreamForView.getVideoTracks().forEach((t) => {
-          t.enabled = state.meetingScreenSharing ? true : Boolean(state.meetingCamOn);
-        });
-        if (videoEl.srcObject !== localStreamForView) {
-          videoEl.srcObject = localStreamForView;
-        }
-        videoEl.muted = true;
-        videoEl.play().catch(() => {});
-      } else {
-        videoEl.srcObject = null;
-      }
+      applyLocalVideo(videoEl);
     } else if (srcKey.startsWith("remote:")) {
-      const peerId = srcKey.slice("remote:".length).trim().toLowerCase();
-      const remoteStream = meetingRemoteStreams.get(peerId) || null;
-      if (remoteStream) {
-        remoteStream.getVideoTracks().forEach((t) => {
-          t.enabled = true;
-        });
-        if (videoEl.srcObject !== remoteStream) {
-          videoEl.srcObject = remoteStream;
-        }
-        videoEl.muted = true;
-        videoEl.play().catch(() => {});
-      }
+      applyRemoteVideo(videoEl, srcKey.slice("remote:".length));
+    }
+  });
+
+  // 2. 通常の2枠グリッド側の <video>（data-peer-id / data-remote-peer-id に対応）
+  document.querySelectorAll("[data-peer-id], [data-remote-peer-id]").forEach((el) => {
+    const videoEl = el.tagName === "VIDEO" ? el : el.querySelector("video");
+    const rawId = (
+      el.getAttribute("data-peer-id") ||
+      el.getAttribute("data-remote-peer-id") ||
+      ""
+    ).trim();
+
+    if (!rawId || rawId.toLowerCase() === "local") {
+      applyLocalVideo(videoEl);
+    } else {
+      applyRemoteVideo(videoEl, rawId);
     }
   });
 }
