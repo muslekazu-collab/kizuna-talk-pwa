@@ -2205,7 +2205,7 @@ console.log({ micOn: state.meetingMicOn, hasStream: Boolean(rawMicStream), track
         });
       });
 
-unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "participants"), async (snap) => {
+unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "participants"), async (snap) => {unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "participants"), (snap) => {
   const now = Date.now();
   const me = String(myMeetingPeerId || "").trim().toLowerCase();
   const myEmail = typeof myEmailLower === "function" ? String(myEmailLower() || "").trim().toLowerCase() : "";
@@ -2219,7 +2219,6 @@ unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "par
     })
     .filter((p) => p.peerId && now - (p.updatedAt || 0) < 60000);
 
-  // 1. まずは peerId 単位で最新を残す
   const byPeerId = new Map();
   for (const p of all) {
     const prev = byPeerId.get(p.peerId);
@@ -2228,7 +2227,6 @@ unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "par
     }
   }
 
-  // 2. 自分自身の古い peerId や、同一ユーザーの古いレコードを除外／最新1件に集約
   const byUser = new Map();
   for (const p of byPeerId.values()) {
     const pEmail = String(p.email || p.userEmail || "").trim().toLowerCase();
@@ -2267,27 +2265,29 @@ unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "par
     }
   }
 
-  for (const remote of remotes) {
-    if (!meetingPeerConnections.has(remote.peerId) && me > remote.peerId) {
-      const pc = await createMeetingPeerConnection(meetingId, remote);
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await addDoc(collection(db, "meetings", meetingId, "signals"), {
-        from: myMeetingPeerId,
-        to: remote.peerId,
-        type: "offer",
-        sdp: { type: offer.type, sdp: offer.sdp },
-        createdAt: Date.now()
-      });
-    }
-  }
-
   if (rosterChanged) {
     render();
   }
   if (typeof attachMeetingVideoStreams === "function") {
     attachMeetingVideoStreams();
   }
+
+  (async () => {
+    for (const remote of remotes) {
+      if (!meetingPeerConnections.has(remote.peerId) && me > remote.peerId) {
+        const pc = await createMeetingPeerConnection(meetingId, remote);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await addDoc(collection(db, "meetings", meetingId, "signals"), {
+          from: myMeetingPeerId,
+          to: remote.peerId,
+          type: "offer",
+          sdp: { type: offer.type, sdp: offer.sdp },
+          createdAt: Date.now()
+        });
+      }
+    }
+  })();
 });
 
       if (window.location.search.includes("meeting=")) {
