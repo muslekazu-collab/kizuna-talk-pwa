@@ -5676,22 +5676,6 @@ function updateMeetingMicButtonUI() {
   });
 }
 
-// クリックハンドラ側（toggle-meeting-cam の例）
-if (action === "toggle-meeting-cam") {
-  state.meetingCamOn = !state.meetingCamOn;
-  if (rawCamStream) {
-    rawCamStream.getVideoTracks().forEach((t) => { t.enabled = state.meetingCamOn; });
-  }
-  if (processedVideoTrack && !state.meetingScreenSharing) {
-    processedVideoTrack.enabled = state.meetingCamOn;
-  }
-  await syncMyParticipantPresence();
-  if (typeof attachMeetingVideoStreams === "function") {
-    attachMeetingVideoStreams();
-  }
-  return;
-}
-
     async function handleAction(btn, activeRoom) {
       const action = btn.getAttribute("data-action");
       const meName = myDisplayName();
@@ -5977,18 +5961,21 @@ if (action === "toggle-meeting-mic") {
   return;
 }
 
-      if (action === "toggle-meeting-cam") {
-        state.meetingCamOn = !state.meetingCamOn;
-        if (rawCamStream) {
-          rawCamStream.getVideoTracks().forEach((t) => { t.enabled = state.meetingCamOn; });
-        }
-        if (processedVideoTrack && !state.meetingScreenSharing) {
-          processedVideoTrack.enabled = state.meetingCamOn;
-        }
-        await syncMyParticipantPresence();
-        render();
-        return;
-      }
+// クリックハンドラ側（toggle-meeting-cam の例）
+if (action === "toggle-meeting-cam") {
+  state.meetingCamOn = !state.meetingCamOn;
+  if (rawCamStream) {
+    rawCamStream.getVideoTracks().forEach((t) => { t.enabled = state.meetingCamOn; });
+  }
+  if (processedVideoTrack && !state.meetingScreenSharing) {
+    processedVideoTrack.enabled = state.meetingCamOn;
+  }
+  await syncMyParticipantPresence();
+  if (typeof attachMeetingVideoStreams === "function") {
+    attachMeetingVideoStreams();
+  }
+  return;
+}
 
       if (action === "toggle-meeting-screenshare") {
         await toggleMeetingScreenShare();
