@@ -2205,7 +2205,7 @@ console.log({ micOn: state.meetingMicOn, hasStream: Boolean(rawMicStream), track
         });
       });
 
-unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "participants"), async (snap) => {unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "participants"), (snap) => {
+unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "participants"), (snap) => {
   const now = Date.now();
   const me = String(myMeetingPeerId || "").trim().toLowerCase();
   const myEmail = typeof myEmailLower === "function" ? String(myEmailLower() || "").trim().toLowerCase() : "";
@@ -2290,11 +2290,11 @@ unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "par
   })();
 });
 
-      if (window.location.search.includes("meeting=")) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-      render();
-    }
+if (window.location.search.includes("meeting=")) {
+  window.history.replaceState({}, document.title, window.location.pathname);
+}
+render();
+}
 
  function cleanupMeetingMediaAndPeers() {
  if (typeof rawCamStream !== "undefined" && rawCamStream) {
