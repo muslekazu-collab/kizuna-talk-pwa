@@ -2327,14 +2327,17 @@ unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "par
   }
 }
     
-async function leaveOnlineMeeting(returnToLobby = true) {
+async function leaveOnlineMeeting(returnToLobby = true) {async function leaveOnlineMeeting(returnToLobby = true) {
   if (unsubMeetingParticipants) { unsubMeetingParticipants(); unsubMeetingParticipants = null; }
   if (unsubMeetingChat) { unsubMeetingChat(); unsubMeetingChat = null; }
   if (unsubMeetingSignals) { unsubMeetingSignals(); unsubMeetingSignals = null; }
 
-  if (state.activeMeetingId && db && myMeetingPeerId) {
+  const targetMeetingId = state.activeMeetingId;
+  const normalizedPeerId = String(myMeetingPeerId || "").trim().toLowerCase();
+
+  if (targetMeetingId && db && normalizedPeerId) {
     try {
-      await deleteDoc(doc(db, "meetings", state.activeMeetingId, "participants", myMeetingPeerId));
+      await deleteDoc(doc(db, "meetings", targetMeetingId, "participants", normalizedPeerId));
     } catch (_) {}
   }
 
@@ -2343,9 +2346,13 @@ async function leaveOnlineMeeting(returnToLobby = true) {
   }
   meetingPeerConnections.clear();
   meetingRemoteStreams.clear();
-  cleanupMeetingMediaAndPeers();
 
-  stopBackgroundProcessor();
+  if (typeof cleanupMeetingMediaAndPeers === "function") {
+    cleanupMeetingMediaAndPeers();
+  }
+  if (typeof stopBackgroundProcessor === "function") {
+    stopBackgroundProcessor();
+  }
 
   if (rawMicStream) {
     rawMicStream.getTracks().forEach((t) => t.stop());
