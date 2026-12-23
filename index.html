@@ -2327,7 +2327,7 @@ render();
   }
 }
     
-async function leaveOnlineMeeting(returnToLobby = true) {async function leaveOnlineMeeting(returnToLobby = true) {
+async function leaveOnlineMeeting(returnToLobby = true) {
   if (unsubMeetingParticipants) { unsubMeetingParticipants(); unsubMeetingParticipants = null; }
   if (unsubMeetingChat) { unsubMeetingChat(); unsubMeetingChat = null; }
   if (unsubMeetingSignals) { unsubMeetingSignals(); unsubMeetingSignals = null; }
@@ -2486,11 +2486,11 @@ async function toggleMeetingScreenShare() {
     if (typeof attachMeetingVideos === "function") {
       attachMeetingVideos();
     }
-　　if (rawMicStream) {
- 　　 rawMicStream.getAudioTracks().forEach((t) => {
-   　 t.enabled = Boolean(state.meetingMicOn);
-　　  });
-　　}
+    if (rawMicStream) {
+      rawMicStream.getAudioTracks().forEach((t) => {
+      t.enabled = Boolean(state.meetingMicOn);
+    });
+   }
 　　if (typeof meetingPeerConnections !== "undefined" && meetingPeerConnections instanceof Map) {
   　　for (const pc of meetingPeerConnections.values()) {
     　if (!pc || typeof pc.getSenders !== "function") continue;
