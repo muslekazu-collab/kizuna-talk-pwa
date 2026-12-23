@@ -2053,8 +2053,8 @@ async function syncMyParticipantPresence() {
 
   if (rawMicStream) {
     rawMicStream.getAudioTracks().forEach((t) => {
-      t.enabled = Boolean(state.meetingMicOn);
-      pc.addTrack(t, rawMicStream);
+    t.enabled = Boolean(state.meetingMicOn);
+    pc.addTrack(t, rawMicStream);
     });
   }
 
