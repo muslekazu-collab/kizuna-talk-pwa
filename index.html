@@ -2544,13 +2544,13 @@ function attachMeetingVideoStreams() {
         videoEl.srcObject = remoteStream;
       }
       videoEl.muted = true;
+      videoEl.playsInline = true;
       if (videoEl.paused) {
         videoEl.play().catch(() => {});
       }
     }
   };
 
-  // 1. スポットライト側の <video>
   document.querySelectorAll("[data-spotlight-source]").forEach((el) => {
     const videoEl = el.tagName === "VIDEO" ? el : el.querySelector("video");
     const srcKey = (el.getAttribute("data-spotlight-source") || "").trim();
@@ -2562,7 +2562,6 @@ function attachMeetingVideoStreams() {
     }
   });
 
-  // 2. 通常の2枠グリッド側の <video>（data-peer-id / data-remote-peer-id に対応）
   document.querySelectorAll("[data-peer-id], [data-remote-peer-id]").forEach((el) => {
     const videoEl = el.tagName === "VIDEO" ? el : el.querySelector("video");
     const rawId = (
