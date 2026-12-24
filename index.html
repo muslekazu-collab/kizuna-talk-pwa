@@ -3172,11 +3172,16 @@ async function stopScreenShareSafe() {
       const root = document.getElementById("app");
       if (!root) return;
 
-      if (state.appMode === "meeting-room") {
-        root.classList.add("wide-meeting");
-      } else {
-        root.classList.remove("wide-meeting");
-      }
+    if (state.appMode === "meeting-room") {
+     root.innerHTML = renderMeetingRoomScreen();
+     bindMainEvents(null);
+     attachMeetingVideos();
+     if (typeof attachMeetingVideoStreams === "function") {
+      attachMeetingVideoStreams();
+     }
+     renderToastIfNeeded(root);
+     return;
+    }
 
       if (!state.configReady) {
         root.innerHTML = renderConfigGuideScreen();
@@ -5977,9 +5982,7 @@ if (action === "toggle-meeting-cam") {
     processedVideoTrack.enabled = state.meetingCamOn;
   }
   await syncMyParticipantPresence();
-  if (typeof attachMeetingVideoStreams === "function") {
-    attachMeetingVideoStreams();
-  }
+  render();
   return;
 }
 
