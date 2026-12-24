@@ -3174,11 +3174,6 @@ function render() {
 
   if (state.appMode === "meeting-room") {
     root.classList.add("wide-meeting");
-  } else {
-    root.classList.remove("wide-meeting");
-  }
-
-  if (state.appMode === "meeting-room") {
     root.innerHTML = renderMeetingRoomScreen();
     bindMainEvents(null);
     attachMeetingVideos();
@@ -3187,6 +3182,8 @@ function render() {
     }
     renderToastIfNeeded(root);
     return;
+  } else {
+    root.classList.remove("wide-meeting");
   }
 
       if (!state.configReady) {
