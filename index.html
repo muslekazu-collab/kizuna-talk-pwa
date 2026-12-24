@@ -2227,23 +2227,14 @@ for (const p of all) {
   }
 }
 
-const remotes = Array.from(byPeerId.values()).filter((p) => p.peerId !== me);
-state.meetingRemotePeers = remotes;
-
-
   const byUser = new Map();
   for (const p of byPeerId.values()) {
     const pEmail = String(p.email || p.userEmail || "").trim().toLowerCase();
     const pName = String(p.name || p.displayName || "").trim();
 
-    const isMe =
-      p.peerId === me ||
-      (myEmail && pEmail && pEmail === myEmail && p.peerId !== me) ||
-      (!myEmail && myName && pName && pName === myName && p.peerId !== me);
+    if (p.peerId === me) continue;
 
-    if (isMe) continue;
-
-    const userKey = pEmail || pName || p.peerId;
+    const userKey = p.peerId;
     const prev = byUser.get(userKey);
     if (!prev || (p.updatedAt || 0) >= (prev.updatedAt || 0)) {
       byUser.set(userKey, p);
@@ -2251,6 +2242,8 @@ state.meetingRemotePeers = remotes;
   }
 
   const remotes = Array.from(byUser.values());
+  state.meetingRemotePeers = remotes;
+
   const prevKey = (state.meetingRemotePeers || []).map((r) => r.peerId).sort().join(",");
   const nextKey = remotes.map((r) => r.peerId).sort().join(",");
   const rosterChanged = prevKey !== nextKey;
