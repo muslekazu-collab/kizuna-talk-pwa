@@ -2211,14 +2211,15 @@ unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "par
   const myEmail = typeof myEmailLower === "function" ? String(myEmailLower() || "").trim().toLowerCase() : "";
   const myName = typeof myDisplayName === "function" ? String(myDisplayName() || "").trim() : "";
 
-  const all = snap.docs
-    .map((d) => {
-      const data = d.data() || {};
-      const normalizedId = String(data.peerId || d.id || "").trim().toLowerCase();
-      return { id: d.id, ...data, peerId: normalizedId };
-    })
-    .filter((p) => p.peerId && now - (p.updatedAt || 0) < 60000);
+const all = snap.docs
+  .map((d) => {
+    const data = d.data() || {};
+    const normalizedId = String(data.peerId || d.id || "").trim().toLowerCase();
+    return { id: d.id, ...data, peerId: normalizedId };
+  })
+  .filter((p) => p.peerId && now - (p.updatedAt || 0) < 3600000);
 
+　const isMe = p.peerId === me;
   const byPeerId = new Map();
   for (const p of all) {
     const prev = byPeerId.get(p.peerId);
@@ -5970,8 +5971,8 @@ if (action === "toggle-meeting-mic") {
       }
     }
   }
-  await syncMyParticipantPresence();
-  updateMeetingMicButtonUI();
+  render();
+  syncMyParticipantPresence().catch(() => {});
   return;
 }
 
