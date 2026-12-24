@@ -1993,11 +1993,11 @@ function attachMeetingVideos() {
         (p) => String(p.peerId || "").trim().toLowerCase() === rIdLower
       );
       const rStream = getRemoteStreamSafe(rId);
-　　  const hasLiveVideo = Boolean(
- 　　　　 rStream && rStream.getVideoTracks().some((t) => t.readyState === "live")
-　　　　　);
-　　　const rVisible = Boolean(
- 　　 (peer && (peer.camOn || peer.screenSharing)) || hasLiveVideo);
+      const hasLiveVideo = Boolean(
+        rStream && rStream.getVideoTracks().some((t) => t.readyState === "live" && !t.muted)
+      );
+      const rVisible = Boolean((peer && (peer.camOn || peer.screenSharing)) || hasLiveVideo);
+      bindVideoElementStream(spotlightEl, rStream, rVisible);
     }
   }
 
