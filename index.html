@@ -6382,6 +6382,19 @@ if (action === "toggle-meeting-cam") {
         }
         return;
       }
+      
+      if (action === "open-membership-request-form") {
+        state.showMembershipRequestForm = true;
+        render();
+        return;
+      }
+
+      if (action === "close-membership-request-form") {
+        state.showMembershipRequestForm = false;
+        render();
+        return;
+      }
+
       if (action === "submit-membership-request") {
         const nameInput = document.getElementById("req-member-name");
         const emailInput = document.getElementById("req-member-email");
