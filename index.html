@@ -3391,6 +3391,18 @@ function render() {
                     placeholder="ひとこと・自己紹介（任意）"
                     value="${escapeHtml(state.pendingRequestNote || "")}"
                   />
+        if (action === "open-membership-request-form") {
+        state.showMembershipRequestForm = true;
+        render();
+        return;
+      }
+
+      if (action === "close-membership-request-form") {
+        state.showMembershipRequestForm = false;
+        render();
+        return;
+      }
+                
                   <button type="button" class="accent" data-action="submit-membership-request">
                     📨 この内容で参加申請を送信する
                   </button>
