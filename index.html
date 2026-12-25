@@ -3362,63 +3362,6 @@ function render() {
                 <strong>入室が許可されていません</strong><br />
                 「${escapeHtml(state.accessDeniedEmail)}」は許可リストに登録されていません。管理者に招待登録を依頼してください。
               </div>
-
-              <!-- ★ この下の「ボタン／フォーム切り替え版」にまるごと書き換えます -->
-              ${state.showMembershipRequestForm ? `
-                <div class="card-soft stack" id="membership-request-box">
-                  <div class="section-top">
-                    <div style="font-weight:700;">🙋 参加申請フォーム（承認制）</div>
-                    <button type="button" class="small" data-action="close-membership-request-form">閉じる</button>
-                  </div>
-                  <p class="muted" style="margin:0;">
-                    管理者による承認後、<code class="inline">allowedMembers</code> に追加されます。
-                  </p>
-                  <input
-                    id="req-member-name"
-                    type="text"
-                    placeholder="お名前（例：山田 太郎）"
-                    value="${escapeHtml(state.pendingRequestName || "")}"
-                  />
-                  <input
-                    id="req-member-email"
-                    type="email"
-                    placeholder="メールアドレス"
-                    value="${escapeHtml(state.accessDeniedEmail || "")}"
-                  />
-                  <input
-                    id="req-member-note"
-                    type="text"
-                    placeholder="ひとこと・自己紹介（任意）"
-                    value="${escapeHtml(state.pendingRequestNote || "")}"
-                  />
-        if (action === "open-membership-request-form") {
-        state.showMembershipRequestForm = true;
-        render();
-        return;
-      }
-
-      if (action === "close-membership-request-form") {
-        state.showMembershipRequestForm = false;
-        render();
-        return;
-      }
-                
-                  <button type="button" class="accent" data-action="submit-membership-request">
-                    📨 この内容で参加申請を送信する
-                  </button>
-                </div>
-              ` : `
-                <div class="card-soft stack">
-                  <button type="button" class="accent" data-action="open-membership-request-form">
-                    🙋 参加申請を送る（承認制）
-                  </button>
-                  ${state.membershipRequestSentTo ? `
-                    <div style="font-size:0.78rem; color:#0f766e; font-weight:600;">
-                      ✓ ${escapeHtml(state.membershipRequestSentTo)} の参加申請を送信しました。承認をお待ちください。
-                    </div>
-                  ` : ""}
-                </div>
-              `}
             ` : ""}
 
             ${state.authError ? `
@@ -3442,6 +3385,17 @@ function render() {
               ` : ""}
             </div>
           </div>
+          
+          <div class="card-soft stack">
+              <div style="font-weight:700;">方法2：メールリンク（パスワード不要）でログイン</div>
+              <input id="login-email-input" type="email" placeholder="招待済みのメールアドレスを入力" />
+              <button class="accent" data-login="email-link">✉️ ログイン用リンクをメールに送る</button>
+              ${state.emailLinkSentTo ? `
+                <div style="font-size:0.78rem; color:#0f766e; font-weight:600;">
+                  ✓ ${escapeHtml(state.emailLinkSentTo)} 宛てにログインリンクを送信しました。メール内のリンクを開いてください。
+                </div>
+              ` : ""}
+            </div>        
         </main>
       `;
     }
