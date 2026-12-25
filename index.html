@@ -6326,6 +6326,66 @@ if (action === "toggle-meeting-cam") {
         return;
       }
 
+            if (action === "approve-membership-request") {
+        const reqEmail = String(btn.dataset.requestEmail || "").trim().toLowerCase();
+        const reqName = String(btn.dataset.requestName || "").trim() || reqEmail.split("@")[0];
+        if (!reqEmail) return;
+
+        try {
+          const nowTs = Date.now();
+          await setDoc(
+            doc(db, "allowedMembers", reqEmail),
+            {
+              name: reqName,
+              active: true,
+              invitedBy: myEmailLower(),
+              createdAt: nowTs
+            },
+            { merge: true }
+          );
+
+          if (typeof ensureUncategorizedDirectRoom === "function") {
+            await ensureUncategorizedDirectRoom(reqName, reqEmail);
+          }
+
+          await setDoc(
+            doc(db, "membershipRequests", reqEmail),
+            {
+              status: "approved",
+              reviewedBy: myEmailLower(),
+              reviewedAt: nowTs
+            },
+            { merge: true }
+          );
+
+          showToast(`${reqName}（${reqEmail}）さんを許可メンバーに追加しました！`);
+        } catch (err) {
+          showToast("承認エラー：" + err.message);
+        }
+        return;
+      }
+
+      if (action === "reject-membership-request") {
+        const reqEmail = String(btn.dataset.requestEmail || "").trim().toLowerCase();
+        if (!reqEmail) return;
+
+        try {
+          await setDoc(
+            doc(db, "membershipRequests", reqEmail),
+            {
+              status: "rejected",
+              reviewedBy: myEmailLower(),
+              reviewedAt: Date.now()
+            },
+            { merge: true }
+          );
+          showToast(`${reqEmail} の申請を却下しました。`);
+        } catch (err) {
+          showToast("却下エラー：" + err.message);
+        }
+        return;
+      }
+
       if (action === "copy-last-invite-text") {
         if (!state.modal || state.modal.type !== "invite-members") return;
         const list = state.modal.lastInvitedBatch || [];
