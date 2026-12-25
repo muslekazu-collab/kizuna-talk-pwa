@@ -2545,8 +2545,27 @@ function attachMeetingVideoStreams() {
       if (videoEl.paused) {
         videoEl.play().catch(() => {});
       }
+  const syncRemoteAudio = (peerId, stream) => {
+    if (!stream || stream.getAudioTracks().length === 0) return;
+    const audioId = `meeting-remote-audio-${peerId}`;
+    let audioEl = document.getElementById(audioId);
+    if (!audioEl) {
+      audioEl = document.createElement("audio");
+      audioEl.id = audioId;
+      audioEl.autoplay = true;
+      audioEl.playsInline = true;
+      document.body.appendChild(audioEl);
+    }
+    audioEl.muted = false;
+    if (audioEl.srcObject !== stream) {
+      audioEl.srcObject = stream;
+    }
+    if (audioEl.paused) {
+      audioEl.play().catch(() => {});
     }
   };
+  }
+ };
 
   document.querySelectorAll("[data-spotlight-source]").forEach((el) => {
     const videoEl = el.tagName === "VIDEO" ? el : el.querySelector("video");
