@@ -7273,6 +7273,20 @@ if (action === "toggle-meeting-cam") {
     }
 
     initFirebase();
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+
+      if (action === "open-membership-request-form") {
+        state.showMembershipRequestForm = true;
+        render();
+      } else if (action === "close-membership-request-form") {
+        state.showMembershipRequestForm = false;
+        render();
+      }
+    });
+
   </script>
 </body>
 </html>
