@@ -3362,6 +3362,63 @@ function render() {
                 <strong>入室が許可されていません</strong><br />
                 「${escapeHtml(state.accessDeniedEmail)}」は許可リストに登録されていません。管理者に招待登録を依頼してください。
               </div>
+
+              <!-- ★ この下の「ボタン／フォーム切り替え版」にまるごと書き換えます -->
+              ${state.showMembershipRequestForm ? `
+                <div class="card-soft stack" id="membership-request-box">
+                  <div class="section-top">
+                    <div style="font-weight:700;">🙋 参加申請フォーム（承認制）</div>
+                    <button type="button" class="small" data-action="close-membership-request-form">閉じる</button>
+                  </div>
+                  <p class="muted" style="margin:0;">
+                    管理者による承認後、<code class="inline">allowedMembers</code> に追加されます。
+                  </p>
+                  <input
+                    id="req-member-name"
+                    type="text"
+                    placeholder="お名前（例：山田 太郎）"
+                    value="${escapeHtml(state.pendingRequestName || "")}"
+                  />
+                  <input
+                    id="req-member-email"
+                    type="email"
+                    placeholder="メールアドレス"
+                    value="${escapeHtml(state.accessDeniedEmail || "")}"
+                  />
+                  <input
+                    id="req-member-note"
+                    type="text"
+                    placeholder="ひとこと・自己紹介（任意）"
+                    value="${escapeHtml(state.pendingRequestNote || "")}"
+                  />
+        if (action === "open-membership-request-form") {
+        state.showMembershipRequestForm = true;
+        render();
+        return;
+      }
+
+      if (action === "close-membership-request-form") {
+        state.showMembershipRequestForm = false;
+        render();
+        return;
+      }
+                
+                  <button type="button" class="accent" data-action="submit-membership-request">
+                    📨 この内容で参加申請を送信する
+                  </button>
+                </div>
+              ` : `
+                <div class="card-soft stack">
+                  <button type="button" class="accent" data-action="open-membership-request-form">
+                    🙋 参加申請を送る（承認制）
+                  </button>
+                  ${state.membershipRequestSentTo ? `
+                    <div style="font-size:0.78rem; color:#0f766e; font-weight:600;">
+                      ✓ ${escapeHtml(state.membershipRequestSentTo)} の参加申請を送信しました。承認をお待ちください。
+                    </div>
+                  ` : ""}
+                </div>
+              `}
             ` : ""}
 
             ${state.authError ? `
@@ -3385,49 +3442,6 @@ function render() {
               ` : ""}
             </div>
           </div>
-          
-            <div class="card-soft stack">
-              ${state.showMembershipRequestForm ? `
-                <div class="section-top">
-                  <div style="font-weight:700;">🙋 参加申請フォーム（承認制）</div>
-                  <button type="button" class="small" data-action="close-membership-request-form">閉じる</button>
-                </div>
-                <p class="muted" style="margin:0;">
-                  管理者による承認後、<code class="inline">allowedMembers</code> に追加されます。
-                </p>
-                <input
-                  id="req-member-name"
-                  type="text"
-                  placeholder="お名前（例：山田 太郎）"
-                  value="${escapeHtml(state.pendingRequestName || "")}"
-                />
-                <input
-                  id="req-member-email"
-                  type="email"
-                  placeholder="メールアドレス"
-                  value="${escapeHtml(state.pendingRequestEmail || state.accessDeniedEmail || "")}"
-                />
-                <input
-                  id="req-member-note"
-                  type="text"
-                  placeholder="ひとこと・自己紹介（任意）"
-                  value="${escapeHtml(state.pendingRequestNote || "")}"
-                />
-                <button type="button" class="accent" data-action="submit-membership-request">
-                  📨 この内容で参加申請を送信する
-                </button>
-              ` : `
-                <div style="font-weight:700;">まだ招待されていない方はこちら</div>
-                <button type="button" class="accent" data-action="open-membership-request-form">
-                  🙋 参加申請を送る（承認制）
-                </button>
-                ${state.membershipRequestSentTo ? `
-                  <div style="font-size:0.78rem; color:#0f766e; font-weight:600;">
-                    ✓ ${escapeHtml(state.membershipRequestSentTo)} の参加申請を送信しました。承認をお待ちください。
-                  </div>
-                ` : ""}
-              `}
-            </div>
         </main>
       `;
     }
@@ -6382,16 +6396,41 @@ if (action === "toggle-meeting-cam") {
         }
         return;
       }
-      
-      if (action === "open-membership-request-form") {
-        state.showMembershipRequestForm = true;
-        render();
-        return;
-      }
+      if (action === "submit-membership-request") {
+        const nameInput = document.getElementById("req-member-name");
+        const emailInput = document.getElementById("req-member-email");
+        const noteInput = document.getElementById("req-member-note");
 
-      if (action === "close-membership-request-form") {
-        state.showMembershipRequestForm = false;
-        render();
+        const reqName = String(nameInput?.value || "").trim();
+        const reqEmail = String(emailInput?.value || "").trim().toLowerCase();
+        const reqNote = String(noteInput?.value || "").trim();
+
+        if (!reqName || !reqEmail) {
+          showToast("お名前とメールアドレスを入力してください。");
+          return;
+        }
+
+        try {
+          await setDoc(
+            doc(db, "membershipRequests", reqEmail),
+            {
+              name: reqName,
+              email: reqEmail,
+              note: reqNote,
+              status: "pending",
+              requestedAt: Date.now()
+            },
+            { merge: true }
+          );
+          state.pendingRequestName = reqName;
+          state.pendingRequestNote = reqNote;
+          state.membershipRequestSentTo = reqEmail;
+          state.showMembershipRequestForm = false;
+          render();
+          showToast("参加申請を送信しました。");
+        } catch (err) {
+          showToast("申請送信エラー：" + err.message);
+        }
         return;
       }
 
@@ -7235,56 +7274,6 @@ if (action === "toggle-meeting-cam") {
     }
 
     initFirebase();
-    document.addEventListener("click", async (e) => {
-      const btn = e.target.closest("[data-action]");
-      if (!btn) return;
-      const action = btn.dataset.action;
-
-      if (action === "open-membership-request-form") {
-        state.showMembershipRequestForm = true;
-        render();
-      } else if (action === "close-membership-request-form") {
-        state.showMembershipRequestForm = false;
-        render();
-      }
-      if (action === "submit-membership-request") {
-        const nameInput = document.getElementById("req-member-name");
-        const emailInput = document.getElementById("req-member-email");
-        const noteInput = document.getElementById("req-member-note");
-
-        const reqName = String(nameInput?.value || "").trim();
-        const reqEmail = String(emailInput?.value || "").trim().toLowerCase();
-        const reqNote = String(noteInput?.value || "").trim();
-
-        if (!reqName || !reqEmail) {
-          showToast("お名前とメールアドレスを入力してください。");
-          return;
-        }
-
-        try {
-          await setDoc(
-            doc(db, "membershipRequests", reqEmail),
-            {
-              name: reqName,
-              email: reqEmail,
-              note: reqNote,
-              status: "pending",
-              requestedAt: Date.now()
-            },
-            { merge: true }
-          );
-          state.pendingRequestName = reqName;
-          state.pendingRequestNote = reqNote;
-          state.membershipRequestSentTo = reqEmail;
-          state.showMembershipRequestForm = false;
-          render();
-          showToast("参加申請を送信しました。");
-        } catch (err) {
-          showToast("申請送信エラー：" + err.message);
-        }
-      }      
-    });
-
   </script>
 </body>
 </html>
