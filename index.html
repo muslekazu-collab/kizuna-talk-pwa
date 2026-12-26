@@ -6395,44 +6395,6 @@ if (action === "toggle-meeting-cam") {
         return;
       }
 
-      if (action === "submit-membership-request") {
-        const nameInput = document.getElementById("req-member-name");
-        const emailInput = document.getElementById("req-member-email");
-        const noteInput = document.getElementById("req-member-note");
-
-        const reqName = String(nameInput?.value || "").trim();
-        const reqEmail = String(emailInput?.value || "").trim().toLowerCase();
-        const reqNote = String(noteInput?.value || "").trim();
-
-        if (!reqName || !reqEmail) {
-          showToast("お名前とメールアドレスを入力してください。");
-          return;
-        }
-
-        try {
-          await setDoc(
-            doc(db, "membershipRequests", reqEmail),
-            {
-              name: reqName,
-              email: reqEmail,
-              note: reqNote,
-              status: "pending",
-              requestedAt: Date.now()
-            },
-            { merge: true }
-          );
-          state.pendingRequestName = reqName;
-          state.pendingRequestNote = reqNote;
-          state.membershipRequestSentTo = reqEmail;
-          state.showMembershipRequestForm = false;
-          render();
-          showToast("参加申請を送信しました。");
-        } catch (err) {
-          showToast("申請送信エラー：" + err.message);
-        }
-        return;
-      }
-
         if (action === "approve-membership-request") {
         const reqEmail = String(btn.dataset.requestEmail || "").trim().toLowerCase();
         const reqName = String(btn.dataset.requestName || "").trim() || reqEmail.split("@")[0];
@@ -7285,6 +7247,42 @@ if (action === "toggle-meeting-cam") {
         state.showMembershipRequestForm = false;
         render();
       }
+      if (action === "submit-membership-request") {
+        const nameInput = document.getElementById("req-member-name");
+        const emailInput = document.getElementById("req-member-email");
+        const noteInput = document.getElementById("req-member-note");
+
+        const reqName = String(nameInput?.value || "").trim();
+        const reqEmail = String(emailInput?.value || "").trim().toLowerCase();
+        const reqNote = String(noteInput?.value || "").trim();
+
+        if (!reqName || !reqEmail) {
+          showToast("お名前とメールアドレスを入力してください。");
+          return;
+        }
+
+        try {
+          await setDoc(
+            doc(db, "membershipRequests", reqEmail),
+            {
+              name: reqName,
+              email: reqEmail,
+              note: reqNote,
+              status: "pending",
+              requestedAt: Date.now()
+            },
+            { merge: true }
+          );
+          state.pendingRequestName = reqName;
+          state.pendingRequestNote = reqNote;
+          state.membershipRequestSentTo = reqEmail;
+          state.showMembershipRequestForm = false;
+          render();
+          showToast("参加申請を送信しました。");
+        } catch (err) {
+          showToast("申請送信エラー：" + err.message);
+        }
+      }      
     });
 
   </script>
