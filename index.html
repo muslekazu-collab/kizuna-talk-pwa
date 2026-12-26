@@ -7235,7 +7235,7 @@ if (action === "toggle-meeting-cam") {
     }
 
     initFirebase();
-    document.addEventListener("click", (e) => {
+    document.addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-action]");
       if (!btn) return;
       const action = btn.dataset.action;
