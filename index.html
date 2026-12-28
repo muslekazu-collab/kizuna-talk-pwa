@@ -5303,24 +5303,40 @@ function buildAllMeetingParticipants() {
       });
 
       // 会議ズームスライダー
-      const zoomSlider = document.getElementById("meeting-zoom-slider");
-      if (zoomSlider) {
-        zoomSlider.addEventListener("input", () => {
-          state.meetingStageZoom = clampZoomPercent(zoomSlider.value);
-          const canvas = document.querySelector(".main-spotlight-canvas");
-          if (canvas) {
-            canvas.style.transform = `scale(${state.meetingStageZoom / 100})`;
-          }
-          const labelSpan = zoomSlider.parentElement ? zoomSlider.parentElement.querySelector("span") : null;
-          if (labelSpan) {
-            labelSpan.textContent = `${state.meetingStageZoom}%`;
-          }
-        });
-        zoomSlider.addEventListener("change", () => {
-          state.meetingStageZoom = clampZoomPercent(zoomSlider.value);
-          render();
-        });
+const zoomSlider = document.getElementById("meeting-zoom-slider");
+if (zoomSlider) {
+  const minZoom = Number(zoomSlider.min || 100);
+  zoomSlider.addEventListener("input", () => {
+    state.meetingStageZoom = clampZoomPercent(zoomSlider.value);
+    const canvas = document.querySelector(".main-spotlight-canvas");
+    const scrollBox = canvas ? canvas.parentElement : null;
+
+    if (canvas) {
+      canvas.style.transformOrigin = "top left";
+      canvas.style.transform = `scale(${state.meetingStageZoom / 100})`;
+      canvas.style.marginLeft = state.meetingStageZoom > minZoom ? "0" : "";
+    }
+
+    if (scrollBox) {
+      if (state.meetingStageZoom > minZoom) {
+        scrollBox.style.justifyContent = "flex-start";
+      } else {
+        scrollBox.style.justifyContent = "";
+        scrollBox.scrollLeft = 0;
+        scrollBox.scrollTop = 0;
       }
+    }
+
+    const labelSpan = zoomSlider.parentElement ? zoomSlider.parentElement.querySelector("span") : null;
+    if (labelSpan) {
+      labelSpan.textContent = `${state.meetingStageZoom}%`;
+    }
+  });
+  zoomSlider.addEventListener("change", () => {
+    state.meetingStageZoom = clampZoomPercent(zoomSlider.value);
+    render();
+  });
+}
 
       // 会議作成モーダル内の入力＆連絡先検索候補イベント
       const meetingTitleInput = document.getElementById("meeting-title-input");
