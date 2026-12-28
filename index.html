@@ -2295,11 +2295,6 @@ if (window.location.search.includes("meeting=")) {
 render();
 }
 
-function getInvitedMeetingIdFromUrl() {
-  const params = new URLSearchParams(window.location.search);
-  return String(params.get("meeting") || "").trim();
-}
-
 async function tryJoinMeetingFromInviteUrl() {
   if (state.authLoading || !state.user) return;
 
