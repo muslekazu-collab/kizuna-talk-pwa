@@ -2319,6 +2319,51 @@ async function tryJoinMeetingFromInviteUrl() {
     }
   }
 }
+
+let unsubMeetingGroups = null;
+
+function subscribeMeetingGroups() {
+  if (typeof unsubMeetingGroups === "function") {
+    unsubMeetingGroups();
+    unsubMeetingGroups = null;
+  }
+  if (!state.user) return;
+
+  unsubMeetingGroups = onSnapshot(collection(db, "meetingGroup"), (snap) => {
+    state.meetings = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+    if (state.appMode === "meeting-lobby") {
+      render();
+    }
+  });
+}
+
+function getInvitedMeetingIdFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  return String(params.get("meeting") || "").trim();
+}
+
+async function tryJoinMeetingFromInviteUrl() {
+  if (state.authLoading || !state.user) return;
+
+  const mid = String(state.pendingInviteMeetingId || getInvitedMeetingIdFromUrl() || "").trim();
+  if (!mid) return;
+  if (state.joiningInviteMeetingId === mid) return;
+
+  state.pendingInviteMeetingId = null;
+  state.joiningInviteMeetingId = mid;
+  state.modal = null;
+
+  try {
+    await joinOnlineMeeting(mid);
+  } finally {
+    if (state.joiningInviteMeetingId === mid) {
+      state.joiningInviteMeetingId = null;
+    }
+  }
+}
     
  function cleanupMeetingMediaAndPeers() {
  if (typeof rawCamStream !== "undefined" && rawCamStream) {
