@@ -3283,6 +3283,10 @@ function render() {
         return;
       }
 
+　　  if (!state.authLoading && state.user) {
+ 　　 tryJoinMeetingFromInviteUrl().catch(() => {});
+　　　}
+  
       if (state.appMode === "meeting-room") {
         root.innerHTML = renderMeetingRoomScreen();
         bindMainEvents(null);
