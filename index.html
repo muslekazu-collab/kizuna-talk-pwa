@@ -2251,12 +2251,6 @@ for (const p of all) {
 
   // 2. そのあとに state を更新する
   state.meetingRemotePeers = remotes;
-  
-  const prevKey = (state.meetingRemotePeers || []).map((r) => r.peerId).sort().join(",");
-  const nextKey = remotes.map((r) => r.peerId).sort().join(",");
-  const rosterChanged = prevKey !== nextKey;
-
-  state.meetingRemotePeers = remotes;
 
   const activeRemoteIds = new Set(remotes.map((r) => r.peerId));
   for (const [oldId, oldPc] of meetingPeerConnections.entries()) {
