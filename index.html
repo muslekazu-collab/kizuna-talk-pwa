@@ -5308,22 +5308,22 @@ if (zoomSlider) {
   const minZoom = Number(zoomSlider.min || 100);
   zoomSlider.addEventListener("input", () => {
     state.meetingStageZoom = clampZoomPercent(zoomSlider.value);
-    const canvas = document.querySelector(".main-spotlight-canvas");
-    const scrollBox = canvas ? canvas.parentElement : null;
+    const wrapper = document.querySelector(".main-spotlight-wrapper");
+    const canvas = wrapper ? wrapper.querySelector(".main-spotlight-canvas") : document.querySelector(".main-spotlight-canvas");
 
     if (canvas) {
       canvas.style.transformOrigin = "top left";
       canvas.style.transform = `scale(${state.meetingStageZoom / 100})`;
-      canvas.style.marginLeft = state.meetingStageZoom > minZoom ? "0" : "";
+      canvas.style.margin = state.meetingStageZoom > minZoom ? "0" : "";
     }
 
-    if (scrollBox) {
+    if (wrapper) {
       if (state.meetingStageZoom > minZoom) {
-        scrollBox.style.justifyContent = "flex-start";
+        wrapper.style.justifyContent = "flex-start";
       } else {
-        scrollBox.style.justifyContent = "";
-        scrollBox.scrollLeft = 0;
-        scrollBox.scrollTop = 0;
+        wrapper.style.justifyContent = "";
+        wrapper.scrollLeft = 0;
+        wrapper.scrollTop = 0;
       }
     }
 
