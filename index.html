@@ -3795,10 +3795,10 @@ function buildAllMeetingParticipants() {
                   ` : ""}
 
                   <div class="spotlight-main">
-                    <div class="main-spotlight-wrapper" title="拡大時はスクロールして全体を確認できます">
+                         <div class="main-spotlight-wrapper" title="拡大時はスクロールして全体を確認できます">
                       <div
                         class="main-spotlight-canvas"
-                        style="transform: scale(${zoomScale});"
+                        style="transform: scale(${zoomScale}); transform-origin: top left;"
                       >
                         <video
                           id="meeting-spotlight-video"
