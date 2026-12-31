@@ -2202,11 +2202,11 @@ console.log({ micOn: state.meetingMicOn, hasStream: Boolean(rawMicStream), track
                 await pc.addIceCandidate(new RTCIceCandidate(sig.candidate)).catch(() => {});
               }
             } else if (sig.type === "pointer") {
-　　　　　　　   if (typeof renderRemotePresenterPointer === "function") {
-　　　　　　     renderRemotePresenterPointer(sig.xRatio, sig.yRatio);
-　　　　　　　   }
-         　　 }　 
-            catch (_) {}
+              if (typeof renderRemotePresenterPointer === "function") {
+                renderRemotePresenterPointer(sig.xRatio, sig.yRatio);
+              }
+            }
+          } catch (_) {}
         });
       });
 
