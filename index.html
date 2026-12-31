@@ -3221,14 +3221,20 @@ async function stopScreenShareSafe() {
         render();
       });
 
-      unsubMeetingGroups = onSnapshot(collection(db, "meetingGroups"), (snap) => {
-        const meEmail = myEmailLower();
-        state.meetingGroups = snap.docs
-          .map((d) => ({ id: d.id, members: [], ...d.data() }))
-          .filter((g) => !g.ownerEmail || g.ownerEmail === meEmail)
-          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        render();
-      });
+unsubMeetingGroups = onSnapshot(collection(db, "meetingGroups"), (snap) => {
+  const me = String(typeof myEmailLower === "function" ? myEmailLower() : "").trim().toLowerCase();
+  state.meetingGroups = snap.docs
+    .map((d) => ({ id: d.id, members: [], ...d.data() }))
+    .filter((g) => {
+      const owner = String(g.ownerEmail || "").trim().toLowerCase();
+      if (!me) return true;
+      return !owner || owner === me;
+    })
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  if (typeof render === "function") {
+    render();
+  }
+});
     }
 
     function subscribeRoomMessages(roomId) {
