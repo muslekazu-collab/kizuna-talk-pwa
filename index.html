@@ -2035,6 +2035,10 @@ async function syncMyParticipantPresence() {
       },
       { merge: true }
     );
+
+    if (typeof syncPresenterPointerLifecycle === "function") {
+      syncPresenterPointerLifecycle();
+    }
   } catch (err) {
     console.warn("syncMyParticipantPresence failed:", err);
   }
