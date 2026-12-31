@@ -2201,10 +2201,78 @@ console.log({ micOn: state.meetingMicOn, hasStream: Boolean(rawMicStream), track
               if (pc && sig.candidate) {
                 await pc.addIceCandidate(new RTCIceCandidate(sig.candidate)).catch(() => {});
               }
-            }
-          } catch (_) {}
+            } else if (sig.type === "pointer") {
+　　　　　　　   if (typeof renderRemotePresenterPointer === "function") {
+　　　　　　     renderRemotePresenterPointer(sig.xRatio, sig.yRatio);
+　　　　　　　   }
+         　　 }　 
+            catch (_) {}
         });
       });
+
+function getRenderedVideoRect(videoEl) {
+  const rect = videoEl.getBoundingClientRect();
+  const vw = videoEl.videoWidth || rect.width;
+  const vh = videoEl.videoHeight || rect.height;
+  if (!rect.width || !rect.height || !vw || !vh) {
+    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+  }
+  const boxRatio = rect.width / rect.height;
+  const vidRatio = vw / vh;
+  let drawWidth = rect.width;
+  let drawHeight = rect.height;
+  let offsetX = 0;
+  let offsetY = 0;
+  if (vidRatio > boxRatio) {
+    drawHeight = rect.width / vidRatio;
+    offsetY = (rect.height - drawHeight) / 2;
+  } else if (vidRatio < boxRatio) {
+    drawWidth = rect.height * vidRatio;
+    offsetX = (rect.width - drawWidth) / 2;
+  }
+  return { left: rect.left + offsetX, top: rect.top + offsetY, width: drawWidth, height: drawHeight };
+}
+
+function mapNormalizedPointerToContainer(videoEl, containerEl, xRatio, yRatio) {
+  const drawn = getRenderedVideoRect(videoEl);
+  const contRect = containerEl.getBoundingClientRect();
+  const clampedX = Math.max(0, Math.min(1, Number(xRatio)));
+  const clampedY = Math.max(0, Math.min(1, Number(yRatio)));
+  return {
+    x: drawn.left - contRect.left + clampedX * drawn.width + (containerEl.scrollLeft || 0),
+    y: drawn.top - contRect.top + clampedY * drawn.height + (containerEl.scrollTop || 0)
+  };
+}
+
+function ensureRemotePointerElement(wrapperEl) {
+  if (!wrapperEl) return null;
+  let el = wrapperEl.querySelector("#remote-presenter-pointer");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "remote-presenter-pointer";
+    el.style.position = "absolute";
+    el.style.width = "16px";
+    el.style.height = "16px";
+    el.style.borderRadius = "50%";
+    el.style.background = "rgba(255, 59, 48, 0.85)";
+    el.style.border = "2px solid #fff";
+    el.style.pointerEvents = "none";
+    el.style.transform = "translate(-50%, -50%)";
+    el.style.zIndex = "30";
+    wrapperEl.appendChild(el);
+  }
+  return el;
+}
+
+function renderRemotePresenterPointer(xRatio, yRatio) {
+  const videoEl = document.getElementById("meeting-spotlight-video");
+  const wrapperEl = videoEl ? videoEl.closest(".main-spotlight-wrapper") : null;
+  if (!videoEl || !wrapperEl) return;
+  const pointerEl = ensureRemotePointerElement(wrapperEl);
+  const { x, y } = mapNormalizedPointerToContainer(videoEl, wrapperEl, xRatio, yRatio);
+  pointerEl.style.left = `${x}px`;
+  pointerEl.style.top = `${y}px`;
+}
 
 unsubMeetingParticipants = onSnapshot(collection(db, "meetings", meetingId, "participants"), (snap) => {
   const now = Date.now();
