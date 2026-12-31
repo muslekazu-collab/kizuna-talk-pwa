@@ -2242,12 +2242,18 @@ for (const p of all) {
     }
   }
 
-　const remotes = Array.from(byUser.values());
+  const remotes = Array.from(byUser.values());
 
-  // 1. 更新前の state から prevKey を作る
-  const prevKey = (state.meetingRemotePeers || []).map((r) => r.peerId).sort().join(",");
+  // 1. 更新前の state から prevKey と screenSharing 状態を控える
+  const prevPeers = state.meetingRemotePeers || [];
+  const prevKey = prevPeers.map((r) => r.peerId).sort().join(",");
   const nextKey = remotes.map((r) => r.peerId).sort().join(",");
   const rosterChanged = prevKey !== nextKey;
+
+  const prevShareMap = new Map(prevPeers.map((r) => [r.peerId, Boolean(r.screenSharing)]));
+  const screenSharingChanged = remotes.some(
+    (r) => Boolean(r.screenSharing) !== Boolean(prevShareMap.get(r.peerId))
+  );
 
   // 2. そのあとに state を更新する
   state.meetingRemotePeers = remotes;
@@ -2264,11 +2270,13 @@ for (const p of all) {
     }
   }
 
-  if (rosterChanged) {
+  if (rosterChanged || screenSharingChanged) {
     render();
   }
   if (typeof attachMeetingVideoStreams === "function") {
     attachMeetingVideoStreams();
+  } else if (typeof attachMeetingVideos === "function") {
+    attachMeetingVideos();
   }
 
   (async () => {
