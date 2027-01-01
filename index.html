@@ -3209,28 +3209,31 @@ unsubMembershipRequests = onSnapshot(
   }
 );
 
-      unsubMeetings = onSnapshot(collection(db, "meetings"), (snap) => {
-        const meEmail = myEmailLower();
-        state.meetings = snap.docs
-          .map((d) => ({ id: d.id, invitedEmails: [], invitedMembers: [], ...d.data() }))
-          .filter((m) => {
-            if (m.hostEmail === meEmail) return true;
-            if (Array.isArray(m.invitedEmails) && m.invitedEmails.includes(meEmail)) return true;
-            if (state.pendingDeepLinkMeetingId && m.id === state.pendingDeepLinkMeetingId) return true;
-            return false;
-          })
-          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+unsubMeetings = onSnapshot(collection(db, "meetings"), (snap) => {
+  const me = String(typeof myEmailLower === "function" ? myEmailLower() : "").trim().toLowerCase();
+  state.meetings = snap.docs
+    .map((d) => ({ id: d.id, invitedEmails: [], invitedMembers: [], ...d.data() }))
+    .filter((m) => {
+      if (state.pendingDeepLinkMeetingId && m.id === state.pendingDeepLinkMeetingId) return true;
+      if (!me) return true;
+      const host = String(m.hostEmail || "").trim().toLowerCase();
+      const invited = Array.isArray(m.invitedEmails)
+        ? m.invitedEmails.map((e) => String(e || "").trim().toLowerCase())
+        : [];
+      return host === me || invited.includes(me);
+    })
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-        if (state.pendingDeepLinkMeetingId) {
-          const targetId = state.pendingDeepLinkMeetingId;
-          state.pendingDeepLinkMeetingId = "";
-          if (state.meetings.some((m) => m.id === targetId)) {
-            joinOnlineMeeting(targetId);
-            return;
-          }
-        }
-        render();
-      });
+  if (state.pendingDeepLinkMeetingId) {
+    const targetId = state.pendingDeepLinkMeetingId;
+    state.pendingDeepLinkMeetingId = "";
+    if (state.meetings.some((m) => m.id === targetId)) {
+      joinOnlineMeeting(targetId);
+      return;
+    }
+  }
+  render();
+});
 
 unsubMeetingGroups = onSnapshot(collection(db, "meetingGroups"), (snap) => {
   const me = String(typeof myEmailLower === "function" ? myEmailLower() : "").trim().toLowerCase();
