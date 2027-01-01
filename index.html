@@ -3184,19 +3184,30 @@ async function stopScreenShareSafe() {
         render();
       });
 
-            unsubMembershipRequests = onSnapshot(
-        collection(db, "membershipRequests"),
-        (snap) => {
-          state.pendingMembershipRequests = snap.docs.map((d) => ({
-            id: d.id,
-            ...d.data()
-          }));
-          render();
-        },
-        (err) => {
-          console.warn("membershipRequests snapshot error:", err);
-        }
-      );
+   if (typeof unsubMembershipRequests === "function") {
+  unsubMembershipRequests();
+  unsubMembershipRequests = null;
+}
+
+unsubMembershipRequests = onSnapshot(
+  collection(db, "membershipRequests"),
+  (snap) => {
+    state.pendingMembershipRequests = snap.docs.map((d) => ({
+      id: d.id,
+      ...d.data()
+    }));
+    if (typeof render === "function") {
+      render();
+    }
+  },
+  (err) => {
+    console.warn("membershipRequests snapshot error:", err);
+    state.pendingMembershipRequests = [];
+    if (typeof render === "function") {
+      render();
+    }
+  }
+);
 
       unsubMeetings = onSnapshot(collection(db, "meetings"), (snap) => {
         const meEmail = myEmailLower();
